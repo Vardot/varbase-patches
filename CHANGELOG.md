@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Keep patch hashes when rewriting patches.lock.json: when the plugin re-resolved patches with its allowlist it wrote `patches.lock.json` with every `sha256` and `depth` null, so composer-patches downloaded every patch again on each install and never checked its hash. It now downloads each re-resolved patch, reusing a hash already known for the same URL, and guesses its depth before writing the lock, as composer-patches does. Contributed by Dave Reid ([#806](https://github.com/Vardot/varbase-patches/issues/806), [#807](https://github.com/Vardot/varbase-patches/pull/807))
 - Remove a patch for the Field Validation module on fix: #3634371 Non-canonical (double) casts are deprecated in PHP 8.5 in the legacy Numeric validation rule -- after Field Validation 3.0.1 was released: 3.0.1 carries the fix (the three casts are `(float)` in `validNumberStep()`), so `field_validation--2026-11-19--3634371--mr-34.patch` no longer applies and stopped `composer install`. A site locked to 3.0.0 gets the PHP 8.5 deprecation back until it runs `composer update drupal/field_validation` ([#3634371](https://git.drupalcode.org/project/field_validation/-/work_items/3634371), [#808](https://github.com/Vardot/varbase-patches/issues/808))
 
 ## [10.1.101] - 2026-11-25
