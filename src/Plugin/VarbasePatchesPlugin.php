@@ -323,7 +323,21 @@ class VarbasePatchesPlugin implements PluginInterface, EventSubscriberInterface,
         $this->reresolved = true;
 
         $this->io->write('<info>varbase-patches: re-resolving patches with filter (allowed dependency patches).</info>');
+        $oldCollection = $cweagans->getPatchCollection();
         $newCollection = $cweagans->resolvePatches();
+        // Mirror Patches::createNewPatchesLock(): download sets sha256, so the lock keeps hashes and the patch cache works.
+        // Reuse hashes already known for the same URL, so download() finds the cached patch instead of fetching it again.
+        foreach ($newCollection->getPatchedPackages() as $package) {
+            $knownHashes = [];
+            foreach ($oldCollection ? $oldCollection->getPatchesForPackage($package) : [] as $oldPatch) {
+                $knownHashes[$oldPatch->url] = $oldPatch->sha256 ?? null;
+            }
+            foreach ($newCollection->getPatchesForPackage($package) as $patch) {
+                $patch->sha256 = $patch->sha256 ?? $knownHashes[$patch->url] ?? null;
+                $cweagans->download($patch);
+                $cweagans->guessDepth($patch);
+            }
+        }
 
         $r = new \ReflectionClass($cweagans);
         $lockerProp = $r->getProperty('locker');
