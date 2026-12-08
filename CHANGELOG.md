@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Add a conflict with Drupal Canvas 1.14 and later until Canvas Override supports it: Canvas 1.14.0 carries #3553957 and #3591989, so `canvas--2026-11-10--3553957--3591989.patch` no longer applies and stopped `composer update`, and Canvas Override 1.0.5 and earlier break every node page with a 500 on Canvas 1.14.0. Composer now keeps Canvas on 1.13.x; the conflict and that patch go once a Canvas Override release supports Canvas 1.14 ([#823](https://github.com/Vardot/varbase-patches/issues/823))
 - Fix a `composer require` or partial `composer update` stopping with "Typed property cweagans\Composer\Plugin\Patches::$patchCollection must not be accessed before initialization": since 11.0.63 the plugin read the previous patch collection before composer-patches had loaded it. It now falls back to `patches.lock.json` ([#821](https://github.com/Vardot/varbase-patches/issues/821))
 
 ## [11.0.64] - 2026-12-02
