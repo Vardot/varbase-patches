@@ -27,6 +27,9 @@
         "oomphinc/composer-installers-extender": "^2.0",
         "cweagans/composer-patches": "^1.7 || ^2.0"
     },
+    "conflict": {
+        "drupal/canvas": ">=1.14"
+    },
     "autoload": {
         "psr-4": {
             "Vardot\\VarbasePatches\\": "src/"
