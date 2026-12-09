@@ -166,8 +166,6 @@
             "drupal/easy_email": {
                 "fix: #3611615 Non-canonical cast (boolean) in EmailAttachmentEvaluator is deprecated in PHP 8.4": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/easy_email--2026-11-18--3611615--mr-69.patch"
             },
-            "drupal/webform": {
-            },
             "drupal/schemadotorg": {
                 "fix: #3629682 Replace the non-canonical (boolean) casts deprecated in PHP 8.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schemadotorg--2026-11-18--3629682--mr-325.patch",
                 "fix: #3629683 Replace the case statements followed by a semicolon, deprecated in PHP 8.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schemadotorg--2026-11-19--3629683--mr-326.patch"
