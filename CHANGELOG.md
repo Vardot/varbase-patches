@@ -6,8 +6,11 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [9.1.95] - 2026-12-09
+
 - Update patches for the Entity Embed module after Entity Embed 1.9.0 added Drupal 10.6 support: Drupal 10.6 sites now resolve 1.9.0, where the old #3070343, #2679875 and #3531672 patches no longer apply and stopped `composer install`. #3070343 and #2679875 now use the files re-rolled for 1.8.0, #3531672 is dropped (fixed in 1.8), and the test project requires `drupal/entity_embed ~1.9`. Sites must be on Entity Embed 1.8 or later ([#852](https://github.com/Vardot/varbase-patches/issues/852))
 - Fix a `composer require` or partial `composer update` stopping with "Typed property cweagans\Composer\Plugin\Patches::$patchCollection must not be accessed before initialization": since 11.0.63 the plugin read the previous patch collection before composer-patches had loaded it. It now falls back to `patches.lock.json` ([#821](https://github.com/Vardot/varbase-patches/issues/821))
+
 ## [9.1.94] - 2026-12-02
 
 - Keep patch hashes when rewriting patches.lock.json: when the plugin re-resolved patches with its allowlist it wrote `patches.lock.json` with every `sha256` and `depth` null, so composer-patches downloaded every patch again on each install and never checked its hash. It now downloads each re-resolved patch, reusing a hash already known for the same URL, and guesses its depth before writing the lock, as composer-patches does. Contributed by Dave Reid ([#806](https://github.com/Vardot/varbase-patches/issues/806), [#807](https://github.com/Vardot/varbase-patches/pull/807))
