@@ -6,7 +6,10 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [10.1.103] - 2026-12-09
+
 - Remove a patch for the Webform module on fix: #3590360 Make tests pass on PHP 8.5 -- after Webform 6.3.2 was released: 6.3.2 carries the fix, so `webform--2026-11-18--3590360--commit-34bfb9cc.patch` no longer applies and stopped `composer install` on sites that resolve Webform 6.3.2. A site locked to Webform 6.3.1 or earlier gets the PHP 8.5 issues back until it updates to 6.3.2 ([#3590360](https://www.drupal.org/i/3590360), [#834](https://github.com/Vardot/varbase-patches/issues/834))
+
 ## [10.1.102] - 2026-12-02
 
 - Keep patch hashes when rewriting patches.lock.json: when the plugin re-resolved patches with its allowlist it wrote `patches.lock.json` with every `sha256` and `depth` null, so composer-patches downloaded every patch again on each install and never checked its hash. It now downloads each re-resolved patch, reusing a hash already known for the same URL, and guesses its depth before writing the lock, as composer-patches does. Contributed by Dave Reid ([#806](https://github.com/Vardot/varbase-patches/issues/806), [#807](https://github.com/Vardot/varbase-patches/pull/807))
