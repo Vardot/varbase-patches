@@ -317,7 +317,7 @@ class VarbasePatchesPlugin implements PluginInterface, EventSubscriberInterface,
         $this->reresolved = true;
 
         $this->io->write('<info>varbase-patches: re-resolving patches with filter (allowed dependency patches).</info>');
-        $oldCollection = $cweagans->getPatchCollection();
+        $oldCollection = $this->lockedPatchCollection($cweagans);
         $newCollection = $cweagans->resolvePatches();
         // Mirror Patches::createNewPatchesLock(): download sets sha256, so the lock keeps hashes and the patch cache works.
         // Reuse hashes already known for the same URL, so download() finds the cached patch instead of fetching it again.
@@ -342,6 +342,28 @@ class VarbasePatchesPlugin implements PluginInterface, EventSubscriberInterface,
             $pcProp = $r->getProperty('patchCollection');
             $pcProp->setValue($cweagans, $newCollection);
         }
+    }
+
+    /**
+     * Returns the patches composer-patches already knows, or null.
+     *
+     * This plugin's pre-package listener runs at priority 9999, before
+     * composer-patches loads its lock at priority 0. On a project that already
+     * has vendor/ (any `composer require` or partial `composer update`), its
+     * typed $patchCollection is still uninitialized here, and reading it
+     * throws. Fall back to patches.lock.json, which is what it would load.
+     */
+    private function lockedPatchCollection($cweagans)
+    {
+        $property = new \ReflectionProperty($cweagans, 'patchCollection');
+        if ($property->isInitialized($cweagans)) {
+            return $property->getValue($cweagans);
+        }
+        $locker = $cweagans->getLocker();
+        if (!$locker->isLocked()) {
+            return null;
+        }
+        return \cweagans\Composer\PatchCollection::fromJson($locker->getLockData());
     }
 
     private function findCweagansV2Plugin()
