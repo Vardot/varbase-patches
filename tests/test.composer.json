@@ -36,7 +36,7 @@
         "drupal/embed": "~1",
         "drupal/entity": "~1",
         "drupal/entity_clone": "~2",
-        "drupal/entity_embed": "~1",
+        "drupal/entity_embed": "~1.9",
         "drupal/gin": "~4 || ~5",
         "drupal/google_analytics": "~3 || ~4",
         "drupal/inline_entity_form": "~3",
