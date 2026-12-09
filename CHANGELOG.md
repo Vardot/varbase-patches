@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the Easy Email module on fix: #3611615 Non-canonical cast (boolean) in EmailAttachmentEvaluator is deprecated in PHP 8.4 -- after Easy Email 4.0.0 was released: 4.0.0 carries the fix, so `easy_email--2026-11-18--3611615--mr-69.patch` no longer applies and stopped `composer install` on new Drupal CMS based sites, which now resolve Easy Email 4.0.0. A site locked to Easy Email 3.0.x gets the PHP 8.4 deprecation back until it updates to 4.0.0 ([#3611615](https://www.drupal.org/i/3611615), [#826](https://github.com/Vardot/varbase-patches/issues/826))
 ## [11.0.66] - 2026-12-09
 
 - Add a conflict with Drupal Canvas 1.14 and later until Canvas Override supports it: Canvas 1.14.0 carries #3553957 and #3591989, so `canvas--2026-11-10--3553957--3591989.patch` no longer applies and stopped `composer update`, and Canvas Override 1.0.5 and earlier break every node page with a 500 on Canvas 1.14.0. Composer now keeps Canvas on 1.13.x; the conflict and that patch go once a Canvas Override release supports Canvas 1.14 ([#823](https://github.com/Vardot/varbase-patches/issues/823))
