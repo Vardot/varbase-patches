@@ -34,7 +34,7 @@
         "drupal/default_content": "~2",
         "drupal/dropzonejs": "~2",
         "drupal/entity_clone": "~2",
-        "drupal/entity_embed": "~1",
+        "drupal/entity_embed": "~1.9",
         "drupal/inline_entity_form": "~3",
         "drupal/layout_library": "*",
         "drupal/linkit": "~7",
