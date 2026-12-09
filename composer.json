@@ -167,7 +167,6 @@
                 "fix: #3611615 Non-canonical cast (boolean) in EmailAttachmentEvaluator is deprecated in PHP 8.4": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/easy_email--2026-11-18--3611615--mr-69.patch"
             },
             "drupal/webform": {
-                "fix: #3590360 Make tests pass on PHP 8.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-11-18--3590360--commit-34bfb9cc.patch"
             },
             "drupal/schemadotorg": {
                 "fix: #3629682 Replace the non-canonical (boolean) casts deprecated in PHP 8.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schemadotorg--2026-11-18--3629682--mr-325.patch",
