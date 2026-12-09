@@ -6,7 +6,9 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Replace the conflict with Drupal Canvas 1.14 by a conflict with Canvas Override older than 1.0.6: Canvas Override 1.0.6 supports Canvas 1.14, so Composer can resolve Canvas 1.14 again, while Canvas Override 1.0.5 and earlier, which break every node page on Canvas 1.14, can no longer be installed with this package. To move a site to Canvas 1.14, update `drupal/canvas` and `drupal/canvas_override` in one `composer require`, then run `drush updatedb` ([#831](https://github.com/Vardot/varbase-patches/issues/831))
 - Remove a patch for the Drupal Canvas module on fix: #3553957 Unable to use Ajax submission for a Webform block inside another component's slot -- after Drupal Canvas 1.14.0 was released: 1.14.0 carries #3553957 and #3591989, so `canvas--2026-11-10--3553957--3591989.patch` no longer applies and stops `composer install` on Canvas 1.14. A site still on Canvas 1.13 loses the Ajax-in-slot fix until it updates to 1.14 ([#3553957](https://www.drupal.org/i/3553957), [#829](https://github.com/Vardot/varbase-patches/issues/829))
+
 ## [11.0.67] - 2026-12-09
 
 - Remove a patch for the Easy Email module on fix: #3611615 Non-canonical cast (boolean) in EmailAttachmentEvaluator is deprecated in PHP 8.4 -- after Easy Email 4.0.0 was released: 4.0.0 carries the fix, so `easy_email--2026-11-18--3611615--mr-69.patch` no longer applies and stopped `composer install` on new Drupal CMS based sites, which now resolve Easy Email 4.0.0. A site locked to Easy Email 3.0.x gets the PHP 8.4 deprecation back until it updates to 4.0.0 ([#3611615](https://www.drupal.org/i/3611615), [#826](https://github.com/Vardot/varbase-patches/issues/826))
