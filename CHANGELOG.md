@@ -6,6 +6,10 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [9.1.96] - 2026-12-10
+
+- Remove a patch for the Paragraphs module on Issue #3090200 ([#857](https://github.com/Vardot/varbase-patches/pull/857))
+
 ## [9.1.95] - 2026-12-09
 
 - Update patches for the Entity Embed module after Entity Embed 1.9.0 added Drupal 10.6 support: Drupal 10.6 sites now resolve 1.9.0, where the old #3070343, #2679875 and #3531672 patches no longer apply and stopped `composer install`. #3070343 and #2679875 now use the files re-rolled for 1.8.0, #3531672 is dropped (fixed in 1.8), and the test project requires `drupal/entity_embed ~1.9`. Sites must be on Entity Embed 1.8 or later ([#852](https://github.com/Vardot/varbase-patches/issues/852))
