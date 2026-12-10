@@ -6,6 +6,10 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [9.2.115] - 2026-12-10
+
+- Remove a patch for the Paragraphs module on Issue #3090200 ([#858](https://github.com/Vardot/varbase-patches/pull/858))
+
 ## [9.2.114] - 2026-12-09
 
 - Fix a `composer require` or partial `composer update` stopping with "Typed property cweagans\Composer\Plugin\Patches::$patchCollection must not be accessed before initialization": since 11.0.63 the plugin read the previous patch collection before composer-patches had loaded it. It now falls back to `patches.lock.json` ([#821](https://github.com/Vardot/varbase-patches/issues/821))
