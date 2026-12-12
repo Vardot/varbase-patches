@@ -171,6 +171,9 @@
             },
             "drupal/webform_views": {
                 "task: #3578380 Fix \"null as array offset\" deprecation in WebformSubmissionViewsData::getViewsData()": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform_views--2026-11-18--3578380--mr-42.patch"
+            },
+            "drupal/login_destination": {
+                "Issue #3645784: Fatal error with Drupal 11.5: decorated service user.toolbar_link_builder no longer exists": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/login_destination--2026-12-12--3645784--mr-28.patch"
             }
         }
     }
