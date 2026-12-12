@@ -1,0 +1,62 @@
+diff --git a/login_destination.services.yml b/login_destination.services.yml
+index 5393b451c1a08f8f7ebffd15348426b1edb9a5a6..a401892f98c49bf6f0e712873bceb3cb71050d39 100644
+--- a/login_destination.services.yml
++++ b/login_destination.services.yml
+@@ -2,8 +2,17 @@ services:
+   login_destination.manager:
+     class: Drupal\login_destination\LoginDestinationManager
+     arguments: ['@entity_type.manager', '@path_alias.manager', '@path.matcher', '@path.current', '@config.factory', '@request_stack', '@language_manager', '@token']
++  # Drupal >= 11.5: the toolbar module provides the user toolbar link builder.
++  login_destination.toolbar_user_link_builder:
++    class: Drupal\login_destination\LoginDestinationToolbarLinkBuilder
++    decoration_on_invalid: ignore
++    decorates: toolbar.user_link_builder
++    decoration_priority: 5
++    arguments: ['@login_destination.toolbar_user_link_builder.inner', '@path.current', '@current_user']
++  # Drupal < 11.5: the user module provides it.
+   login_destination.toolbar_link_builder:
+     class: Drupal\login_destination\LoginDestinationToolbarLinkBuilder
++    decoration_on_invalid: ignore
+     decorates: user.toolbar_link_builder
+     decoration_priority: 5
+     arguments: ['@login_destination.toolbar_link_builder.inner', '@path.current', '@current_user']
+diff --git a/src/LoginDestinationToolbarLinkBuilder.php b/src/LoginDestinationToolbarLinkBuilder.php
+index ea2e004974f5a498e052aa13954bffd702001f4f..b35b94a34d290e29f4aedf2c4ed4607dbd1d359e 100644
+--- a/src/LoginDestinationToolbarLinkBuilder.php
++++ b/src/LoginDestinationToolbarLinkBuilder.php
+@@ -5,7 +5,6 @@ namespace Drupal\login_destination;
+ use Drupal\Core\Path\CurrentPathStack;
+ use Drupal\Core\Security\TrustedCallbackInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
+-use Drupal\user\ToolbarLinkBuilder;
+ 
+ /**
+  * ToolbarLinkBuilder fills out the placeholders generated in user_toolbar().
+@@ -15,7 +14,7 @@ class LoginDestinationToolbarLinkBuilder implements TrustedCallbackInterface {
+   /**
+    * The decorated service.
+    *
+-   * @var \Drupal\user\ToolbarLinkBuilder
++   * @var object
+    */
+   protected $innerService;
+ 
+@@ -36,14 +35,15 @@ class LoginDestinationToolbarLinkBuilder implements TrustedCallbackInterface {
+   /**
+    * ToolbarHandler constructor.
+    *
+-   * @param \Drupal\user\ToolbarLinkBuilder $inner_service
+-   *   The decorated service.
++   * @param object $inner_service
++   *   The decorated service: \Drupal\user\ToolbarLinkBuilder before Drupal
++   *   11.5, \Drupal\toolbar\UserToolbarLinkBuilder from Drupal 11.5.
+    * @param \Drupal\Core\Path\CurrentPathStack $current_path
+    *   The current path.
+    * @param \Drupal\Core\Session\AccountProxyInterface $account
+    *   The current user.
+    */
+-  public function __construct(ToolbarLinkBuilder $inner_service, CurrentPathStack $current_path, AccountProxyInterface $account) {
++  public function __construct(object $inner_service, CurrentPathStack $current_path, AccountProxyInterface $account) {
+     $this->innerService = $inner_service;
+     $this->currentPath = $current_path;
+     $this->account = $account;
