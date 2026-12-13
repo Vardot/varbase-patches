@@ -67,6 +67,7 @@
         "drupal/social_auth": "~4.2.0",
         "drupal/social_auth_facebook": "~4",
         "drupal/social_auth_linkedin": "~4",
+        "drupal/storybook": "^1",
         "drupal/tagify": "~2",
         "drupal/ui_patterns_ds-ui_patterns_ds": "~1.0",
         "drupal/update_helper": "~4",
