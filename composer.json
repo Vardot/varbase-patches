@@ -142,7 +142,7 @@
                 "fix: #3562288 PHP 8.4 - Implicit Nullable Parameters for Google Analytics": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/google_analytics--2025-12-09--3562288--mr-45.patch"
             },
             "drupal/password_policy": {
-                "fix: #3516906 PHP 8.4 nullable types must be explicit": "https://git.drupalcode.org/project/password_policy/-/commit/999abf8501fd2878dc40b0b4db81315fed60cc03.diff"
+                "fix: #3516906 PHP 8.4 nullable types must be explicit": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/password_policy--2026-12-13--3516906--commit-999abf85.patch"
             },
             "drupal/simple_oauth": {
                 "fix: #3565011 Install oauth2_scope entity type during simple_oauth_install() to prevent EntityTypeManager errors": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/simple_oauth--2026-01-05--3565011--mr-203.patch"
