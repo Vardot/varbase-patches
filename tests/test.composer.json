@@ -1,6 +1,6 @@
 {
     "name": "vardot/varbase-patches-test",
-    "description": "Test project for vardot/varbase-patches (10.1.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
+    "description": "Test project for vardot/varbase-patches (10.2.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
     "type": "project",
     "license": "GPL-2.0-or-later",
     "minimum-stability": "dev",
@@ -12,7 +12,7 @@
             "options": {
                 "symlink": false,
                 "versions": {
-                    "vardot/varbase-patches": "10.1.x-dev"
+                    "vardot/varbase-patches": "10.2.x-dev"
                 }
             }
         },
@@ -29,8 +29,8 @@
         "drupal/ckeditor5_premium_features": "~1.8",
         "drupal/coffee": "~2",
         "drupal/content_planner": "~1",
-        "drupal/core-composer-scaffold": "~11.4.0",
-        "drupal/core-recommended": "~11.4.0",
+        "drupal/core-composer-scaffold": "~12.0.0",
+        "drupal/core-recommended": "~12.0.0",
         "drupal/ctools": "~4",
         "drupal/dashboard": "~2",
         "drupal/default_content": "~2",
@@ -50,13 +50,13 @@
         "drupal/layout_builder_component_attributes": "~2",
         "drupal/layout_builder_perms": "~2",
         "drupal/layout_library": "~1",
+        "drupal/login_destination": "^2",
         "drupal/node_edit_protection": "~1",
         "drupal/openapi": "~2",
         "drupal/paragraphs": "~1",
         "drupal/paragraphs_previewer": "~1",
         "drupal/password_policy": "~4",
         "drupal/persistent_login": "~2",
-        "drupal/login_destination": "^2",
         "drupal/rabbit_hole": "~2",
         "drupal/recaptcha": "~3",
         "drupal/redirect": "~1",
@@ -78,7 +78,7 @@
         "neilime/php-css-lint": "~3.2",
         "oomphinc/composer-installers-extender": "~2",
         "openai-php/client": "~0.20",
-        "vardot/varbase-patches": "10.1.x-dev"
+        "vardot/varbase-patches": "10.2.x-dev"
     },
     "config": {
         "audit": {
@@ -144,6 +144,9 @@
                 "type:drupal-drush"
             ]
         },
-        "patches": {}
+        "patches": {},
+        "drupal-lenient": {
+            "allow-all": true
+        }
     }
 }

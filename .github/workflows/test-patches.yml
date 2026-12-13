@@ -3,10 +3,10 @@ name: Test patches
 on:
   push:
     branches:
-      - 10.1.x
+      - 10.2.x
   pull_request:
     branches:
-      - 10.1.x
+      - 10.2.x
   schedule:
     # Weekly, so that a patch file disappearing upstream turns the branch red.
     - cron: '0 6 * * 1'
@@ -30,7 +30,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
           coverage: none
 
       - name: Every patch URL resolves to a real patch file
@@ -52,7 +52,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
           extensions: gd, mbstring, dom, simplexml, tokenizer, curl, zip
           tools: composer:v2
           coverage: none
@@ -71,6 +71,12 @@ jobs:
           path: ~/.cache/composer
           key: composer-${{ github.ref_name }}-${{ matrix.composer-patches }}-${{ hashFiles('tests/test.composer.json') }}
           restore-keys: composer-${{ github.ref_name }}-
+
+      - name: Load the Drupal Lenient plugin before the resolve
+        # Drupal 12: a project plugin loads too late for a fresh resolve.
+        run: |
+          composer global config --no-interaction allow-plugins.mglaman/composer-drupal-lenient true
+          composer global require --no-interaction --no-progress mglaman/composer-drupal-lenient:^2.0
 
       - name: Install Drupal and the patched modules
         run: |
