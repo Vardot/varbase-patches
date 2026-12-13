@@ -1,4 +1,4 @@
-# Tests — `vardot/varbase-patches` (9.2.x)
+# Tests — `vardot/varbase-patches` (9.3.x)
 
 Two checks, run by [`.github/workflows/test-patches.yml`](../.github/workflows/test-patches.yml) on every push and pull request to this branch, and weekly on a schedule.
 
