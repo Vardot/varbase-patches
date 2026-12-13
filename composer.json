@@ -153,6 +153,9 @@
             },
             "drupal/facets": {
                 "fix: #3636641 Index fields cached for the whole request: a facet on a field added later throws No available query types": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/facets--2026-11-26--3636641--mr-421.patch"
+            },
+            "drupal/storybook": {
+                "Issue #3609650: PHP Fatal error: getCssAssets() missing $with_dependencies param": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/storybook--2026-12-13--3609650--mr-30.patch"
             }
         }
     }
