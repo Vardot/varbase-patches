@@ -1,18 +1,22 @@
 {
     "name": "vardot/varbase-patches-test",
-    "description": "Test project for vardot/varbase-patches (9.2.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
+    "description": "Test project for vardot/varbase-patches (9.3.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
     "type": "project",
     "license": "GPL-2.0-or-later",
     "minimum-stability": "dev",
     "prefer-stable": true,
     "repositories": {
+        "update_helper-3604454": {
+            "type": "vcs",
+            "url": "https://git.drupalcode.org/issue/update_helper-3604454.git"
+        },
         "varbase-patches": {
             "type": "path",
             "url": "../../",
             "options": {
                 "symlink": false,
                 "versions": {
-                    "vardot/varbase-patches": "9.2.x-dev"
+                    "vardot/varbase-patches": "9.3.x-dev"
                 }
             }
         },
@@ -27,8 +31,8 @@
         "drupal/block_class": "~4",
         "drupal/coffee": "~2",
         "drupal/content_planner": "*",
-        "drupal/core-composer-scaffold": "~11.4.0",
-        "drupal/core-recommended": "~11.4.0",
+        "drupal/core-composer-scaffold": "~12.0.0",
+        "drupal/core-recommended": "~12.0.0",
         "drupal/ctools": "~4",
         "drupal/dropzonejs": "~2",
         "drupal/ds": "~3",
@@ -41,6 +45,7 @@
         "drupal/jsonapi_extras": "~3",
         "drupal/layout_library": "*",
         "drupal/linkit": "~7",
+        "drupal/login_destination": "^2",
         "drupal/moderation_sidebar": "*",
         "drupal/node_edit_protection": "~1",
         "drupal/openapi": "~2",
@@ -50,7 +55,6 @@
         "drupal/paragraphs_previewer": "~1",
         "drupal/password_policy": "~4",
         "drupal/persistent_login": "~2",
-        "drupal/login_destination": "^2",
         "drupal/rabbit_hole": "~2",
         "drupal/recaptcha": "~3",
         "drupal/redirect": "~1",
@@ -59,7 +63,7 @@
         "drupal/simple_oauth": "~6",
         "drupal/social_api": "~4.0",
         "drupal/social_auth_linkedin": "~4",
-        "drupal/update_helper": "~4",
+        "drupal/update_helper": "dev-3604454-symfony-8#bf060ba347a94a30fd647382545436a27c5b19c9 as 4.1.1",
         "drupal/varbase_layout_builder": "~10.0.0",
         "drupal/views_bulk_edit": "~3",
         "drupal/webform": "~6.3.0",
@@ -67,7 +71,7 @@
         "drupal/webp": "~1",
         "neilime/php-css-lint": "~3.2",
         "oomphinc/composer-installers-extender": "~2",
-        "vardot/varbase-patches": "9.2.x-dev"
+        "vardot/varbase-patches": "9.3.x-dev"
     },
     "config": {
         "sort-packages": true,
@@ -128,6 +132,9 @@
                 "type:drupal-drush"
             ]
         },
-        "patches": {}
+        "patches": {},
+        "drupal-lenient": {
+            "allow-all": true
+        }
     }
 }

@@ -1,4 +1,4 @@
-# Tests — `vardot/varbase-patches` (9.2.x)
+# Tests — `vardot/varbase-patches` (9.3.x)
 
 Two checks, run by [`.github/workflows/test-patches.yml`](../.github/workflows/test-patches.yml) on every push and pull request to this branch, and weekly on a schedule.
 
@@ -33,3 +33,5 @@ The install runs with `exit-on-patch-failure`, so a patch that no longer applies
 Patched packages that Varbase 9.2 no longer ships, or that have no Drupal 11 release (`drupal/cl_block`, `drupal/ui_patterns_settings`, `drupal/lb_ux`), are left out of the test project and reported as skipped: there is nothing to patch.
 
 CI runs the install twice, once against `cweagans/composer-patches` `~2.0` and once against `~1.7.0`, because the plugin must keep working with both.
+
+Drupal 12 needs Symfony 8. Until [update_helper MR !28](https://git.drupalcode.org/project/update_helper/-/merge_requests/28) is released, the test project takes `drupal/update_helper` from its issue fork (`dev-3604454-symfony-8 as 4.1.1`), pinned to commit `bf060ba` (the Symfony 8 change only): the MR's later CI commit changes a context line of the `3024165-55` patch. Back to `~4` once a release allows Symfony 8.
