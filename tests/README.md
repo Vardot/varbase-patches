@@ -34,4 +34,4 @@ Patched packages that have no Drupal 11 release (`drupal/cl_block`, `drupal/cl_s
 
 CI runs the install twice, once against `cweagans/composer-patches` `~2.0` and once against `~1.7.0`, because the plugin must keep working with both.
 
-Drupal 12 needs Symfony 8. Until [update_helper MR !28](https://git.drupalcode.org/project/update_helper/-/merge_requests/28) is released, the test project takes `drupal/update_helper` from its issue fork (`dev-3604454-symfony-8 as 4.1.1`). Back to `~4` once a release allows Symfony 8.
+Drupal 12 needs Symfony 8. Until [update_helper MR !28](https://git.drupalcode.org/project/update_helper/-/merge_requests/28) is released, the test project takes `drupal/update_helper` from its issue fork (`dev-3604454-symfony-8 as 4.1.1`), pinned to commit `bf060ba` (the Symfony 8 change only): the MR's later CI commit changes a context line of the `3024165-55` patch. Back to `~4` once a release allows Symfony 8.
