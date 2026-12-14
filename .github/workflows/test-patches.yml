@@ -79,6 +79,8 @@ jobs:
           composer global require --no-interaction --no-progress mglaman/composer-drupal-lenient:^2.0
 
       - name: Install Drupal and the patched modules
+        # tests/test.composer.json takes drupal/update_helper from its issue fork (Symfony 8 for Drupal 12).
+        # TODO: back to a release once https://git.drupalcode.org/project/update_helper/-/merge_requests/28 is released.
         run: |
           set -o pipefail
           composer --working-dir=tests/build --no-interaction --no-progress install 2>&1 | tee tests/build/install.log
