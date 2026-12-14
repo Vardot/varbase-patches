@@ -63,7 +63,7 @@
         "drupal/simple_oauth": "~6",
         "drupal/social_api": "~4.0",
         "drupal/social_auth_linkedin": "~4",
-        "drupal/update_helper": "dev-3604454-symfony-8 as 4.1.1",
+        "drupal/update_helper": "dev-3604454-symfony-8#bf060ba347a94a30fd647382545436a27c5b19c9 as 4.1.1",
         "drupal/varbase_layout_builder": "~10.0.0",
         "drupal/views_bulk_edit": "~3",
         "drupal/webform": "~6.3.0",
