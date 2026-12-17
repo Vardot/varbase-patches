@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the AI (Artificial Intelligence) module on fix: #3586873 PHP 8.5: AiAssistantForm uses a NULL entity ID as an array offset when adding an assistant -- after AI 1.5.4 was released: 1.5.4 carries MR [!2204](https://git.drupalcode.org/project/ai/-/merge_requests/2204), so `ai--2026-11-18--3586873--mr-2204.patch` no longer applies and stops `composer install`. A site locked to AI 1.5.3 or earlier gets the PHP 8.5 issue back until it updates to 1.5.4 ([#3586873](https://git.drupalcode.org/project/ai/-/work_items/3586873), [#883](https://github.com/Vardot/varbase-patches/issues/883))
+
 ## [11.0.69] - 2026-12-09
 
 - Remove a patch for the Webform module on fix: #3590360 Make tests pass on PHP 8.5 -- after Webform 6.3.2 was released: 6.3.2 carries the fix, so `webform--2026-11-18--3590360--commit-34bfb9cc.patch` no longer applies and stopped `composer install` on new Varbase sites, which now resolve Webform 6.3.2. A site locked to Webform 6.3.1 or earlier gets the PHP 8.5 issues back until it updates to 6.3.2 ([#3590360](https://www.drupal.org/i/3590360), [#834](https://github.com/Vardot/varbase-patches/issues/834))
