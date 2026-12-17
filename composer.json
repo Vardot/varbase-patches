@@ -91,7 +91,7 @@
                 "Issue #2904917: Make paragraph previewer work with new UI/UX improvement patch": "https://www.drupal.org/files/issues/2019-02-20/2904917-8.patch"
             },
             "drupal/redirect": {
-                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-07-05--2879648--mr-202.patch"
+                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },
             "drupal/panels": {
                 "Fix PHP 8.4 implicit-nullable deprecations in Panels IPE forms": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/panels--2026-07-05--php-8.4-implicit-nullable.patch"
