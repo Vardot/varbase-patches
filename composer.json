@@ -96,7 +96,7 @@
                 "Issue #2904917: Make paragraph previewer work with new UI/UX improvement patch": "https://www.drupal.org/files/issues/2019-02-20/2904917-8.patch"
             },
             "drupal/redirect": {
-                "Issue #2879648: Redirects from aliased paths aren't triggered": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-04-26--2879648--mr-109.patch"
+                "Issue #2879648: Redirects from aliased paths aren't triggered": "https://raw.githubusercontent.com/Natshah/varbase-patches/refs/heads/2879648-redirect-mr-109-patch-file/redirect--2026-12-17--2879648--mr-109.patch"
             },
             "drupal/node_edit_protection": {
                 "Issue #3455823: Fix the warning issue that occurs when pressing the save submit button in the Gin Admin theme": "https://www.drupal.org/files/issues/2024-07-03/3455823-13-warning-popup-node-add-and-edit-save.patch"
