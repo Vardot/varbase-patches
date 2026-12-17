@@ -1,6 +1,6 @@
 {
     "name": "vardot/varbase-patches-test",
-    "description": "Test project for vardot/varbase-patches (11.1.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
+    "description": "Test project for vardot/varbase-patches (11.0.x): installs Drupal core and every package this branch patches, then checks that cweagans/composer-patches applies all of the Varbase patches.",
     "type": "project",
     "license": "GPL-2.0-or-later",
     "minimum-stability": "dev",
@@ -12,7 +12,7 @@
             "options": {
                 "symlink": false,
                 "versions": {
-                    "vardot/varbase-patches": "11.1.x-dev"
+                    "vardot/varbase-patches": "11.0.x-dev"
                 }
             }
         },
@@ -31,8 +31,8 @@
         "drupal/ckeditor5_premium_features": "~1.8",
         "drupal/coffee": "~2",
         "drupal/content_lock": "~3",
-        "drupal/core-composer-scaffold": "~12.0.0",
-        "drupal/core-recommended": "~12.0.0",
+        "drupal/core-composer-scaffold": "~11.4.0",
+        "drupal/core-recommended": "~11.4.0",
         "drupal/ctools": "~4",
         "drupal/drimage_improved": "~1",
         "drupal/dropzonejs": "~2",
@@ -43,11 +43,9 @@
         "drupal/entity": "~1",
         "drupal/entity_clone": "~2",
         "drupal/entity_embed": "~1.8",
-        "drupal/facets": "~3.0",
         "drupal/field_validation": "~3.0",
         "drupal/gin": "~5",
         "drupal/google_analytics": "~4",
-        "drupal/imagemagick": "~4.0",
         "drupal/inline_entity_form": "~3",
         "drupal/layout_builder_perms": "~2",
         "drupal/node_edit_protection": "~1.0",
@@ -72,7 +70,9 @@
         "neilime/php-css-lint": "~3.2",
         "oomphinc/composer-installers-extender": "~2",
         "openai-php/client": "~0.20",
-        "vardot/varbase-patches": "11.1.x-dev"
+        "vardot/varbase-patches": "11.0.x-dev",
+        "drupal/imagemagick": "~4.0",
+        "drupal/facets": "~3.0"
     },
     "config": {
         "audit": {
@@ -138,9 +138,6 @@
                 "type:drupal-drush"
             ]
         },
-        "patches": {},
-        "drupal-lenient": {
-            "allow-all": true
-        }
+        "patches": {}
     }
 }
