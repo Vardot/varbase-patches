@@ -7,6 +7,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 ## [Unreleased]
 
 - Remove a patch for the AI (Artificial Intelligence) module on fix: #3586873 PHP 8.5: AiAssistantForm uses a NULL entity ID as an array offset when adding an assistant -- after AI 1.5.4 was released: 1.5.4 carries MR [!2204](https://git.drupalcode.org/project/ai/-/merge_requests/2204), so `ai--2026-11-18--3586873--mr-2204.patch` no longer applies and stops `composer install`. A site locked to AI 1.5.3 or earlier gets the PHP 8.5 issue back until it updates to 1.5.4 ([#3586873](https://git.drupalcode.org/project/ai/-/work_items/3586873), [#883](https://github.com/Vardot/varbase-patches/issues/883))
+- Change a patch for the Drupal Canvas module on fix: #3591751 Compile JSX server-side for AI-created/edited code components (fixes [object Object]) -- re-rolled against Canvas 1.14.2: Canvas 1.14.2 changed a test file the patch touches, so `canvas--2026-11-19--3591751--mr-1315.patch` no longer applies and stops `composer install`; `canvas--2026-12-17--3591751--mr-1315.patch` re-rolls that hunk, the rest of MR [!1315](https://git.drupalcode.org/project/canvas/-/merge_requests/1315) is unchanged and still unmerged upstream ([#3591751](https://git.drupalcode.org/project/canvas/-/work_items/3591751), [#888](https://github.com/Vardot/varbase-patches/issues/888))
 
 ## [11.0.69] - 2026-12-09
 
