@@ -82,7 +82,7 @@
                 "Issue #2904917: Make paragraph previewer work with new UI/UX improvement patch": "https://www.drupal.org/files/issues/2019-02-20/2904917-8.patch"
             },
             "drupal/redirect": {
-                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-07-05--2879648--mr-202.patch"
+                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/Natshah/varbase-patches/refs/heads/2879648-redirect-mr-202-patch-file/redirect--2026-12-17--2879648--mr-202.patch"
             },
             "drupal/layout_builder_perms": {
                 "Issue #3502237: Fix type error in layout builder perms access manager logger channel factory with LoggerChannelFactoryInterface ": "https://www.drupal.org/files/issues/2025-01-25/layout_builder_perms--2025-01-25--3502237--mr-25.patch",
@@ -158,9 +158,6 @@
             },
             "drupal/ds": {
                 "fix: #3616070 PHP 8.5 Using null as an array offset is deprecated": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ds--2026-11-18--3616070--mr-68.patch"
-            },
-            "drupal/ai": {
-                "fix: #3586873 PHP 8.5: AiAssistantForm uses a NULL entity ID as an array offset when adding an assistant": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai--2026-11-18--3586873--mr-2204.patch"
             },
             "drupal/easy_email": {
                 "fix: #3611615 Non-canonical cast (boolean) in EmailAttachmentEvaluator is deprecated in PHP 8.4": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/easy_email--2026-11-18--3611615--mr-69.patch"
