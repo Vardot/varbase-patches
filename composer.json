@@ -22,7 +22,7 @@
     "require": {
         "php": ">=8.1",
         "composer-plugin-api": "^2.0",
-        "vardot/drupal-core-patches": "^11.4 || ^12.0",
+        "vardot/drupal-core-patches": "^12.0",
         "composer/installers": "^2.0",
         "oomphinc/composer-installers-extender": "^2.0",
         "cweagans/composer-patches": "^1.7 || ^2.0"
@@ -62,7 +62,7 @@
                 "Issue #2679875: Inline Entity Form integration": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/entity_embed--2026-11-20--2679875--reroll-1.8.0.patch"
             },
             "drupal/redirect": {
-                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-07-05--2879648--mr-202.patch"
+                "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },
             "drupal/eca_helper": {
                 "fix: #3608313 Guard null event and catch Throwable in Messenger decorator": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_helper--2026-07-04--3608313--mr-16.patch"
