@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Change a patch for the Drupal Canvas module on fix: #3591751 Compile JSX server-side for AI-created/edited code components (fixes [object Object]) -- re-rolled against Canvas 1.14.2: Canvas 1.14.2 changed a test file the patch touches, so `canvas--2026-11-19--3591751--mr-1315.patch` no longer applies and stops `composer install`; `canvas--2026-12-17--3591751--mr-1315.patch` re-rolls that hunk, the rest of MR [!1315](https://git.drupalcode.org/project/canvas/-/merge_requests/1315) is unchanged and still unmerged upstream ([#3591751](https://git.drupalcode.org/project/canvas/-/work_items/3591751), [#888](https://github.com/Vardot/varbase-patches/issues/888))
+
 ## [11.0.69] - 2026-12-09
 
 - Remove a patch for the Webform module on fix: #3590360 Make tests pass on PHP 8.5 -- after Webform 6.3.2 was released: 6.3.2 carries the fix, so `webform--2026-11-18--3590360--commit-34bfb9cc.patch` no longer applies and stopped `composer install` on new Varbase sites, which now resolve Webform 6.3.2. A site locked to Webform 6.3.1 or earlier gets the PHP 8.5 issues back until it updates to 6.3.2 ([#3590360](https://www.drupal.org/i/3590360), [#834](https://github.com/Vardot/varbase-patches/issues/834))
