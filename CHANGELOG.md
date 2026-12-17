@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [9.1.97] - 2026-12-17
+
 - Change a patch for the Redirect module on Issue #2879648: Redirects from aliased paths aren't triggered -- re-rolled against Redirect 8.x-1.14: Redirect 8.x-1.14 changed `redirect.services.yml`, `RedirectRepository` and the tests, so `redirect--2026-04-26--2879648--mr-109.patch` no longer applies and stops `composer install`; `redirect--2026-12-17--2879648--mr-109.patch` re-rolls it, the rest of MR [!109](https://git.drupalcode.org/project/redirect/-/merge_requests/109) is unchanged and still unmerged upstream. A site locked to Redirect 8.x-1.13 updates `drupal/redirect` to 8.x-1.14 together with this release ([#2879648](https://www.drupal.org/i/2879648), [#898](https://github.com/Vardot/varbase-patches/issues/898))
 
 ## [9.1.96] - 2026-12-10
