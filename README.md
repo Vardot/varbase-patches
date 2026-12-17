@@ -1,6 +1,6 @@
 # Varbase Patches
 
-[![Test patches (11.1.x)](https://github.com/Vardot/varbase-patches/actions/workflows/test-patches.yml/badge.svg?branch=11.1.x)](https://github.com/Vardot/varbase-patches/actions/workflows/test-patches.yml?query=branch%3A11.1.x)
+[![Test patches (11.0.x)](https://github.com/Vardot/varbase-patches/actions/workflows/test-patches.yml/badge.svg?branch=11.0.x)](https://github.com/Vardot/varbase-patches/actions/workflows/test-patches.yml?query=branch%3A11.0.x)
 [![Total Downloads](https://img.shields.io/packagist/dt/vardot/varbase-patches.svg)](https://packagist.org/packages/vardot/varbase-patches)
 [![License](https://img.shields.io/packagist/l/vardot/varbase-patches.svg)](LICENSE)
 
