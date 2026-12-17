@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the AI (Artificial Intelligence) module on fix: #3586873 PHP 8.5: AiAssistantForm uses a NULL entity ID as an array offset when adding an assistant -- after AI 1.5.4 was released: 1.5.4 carries MR [!2204](https://git.drupalcode.org/project/ai/-/merge_requests/2204), so `ai--2026-11-18--3586873--mr-2204.patch` no longer applies and stops `composer install`. A site locked to AI 1.5.3 or earlier gets the PHP 8.5 issue back until it updates to 1.5.4 ([#3586873](https://git.drupalcode.org/project/ai/-/work_items/3586873), [#883](https://github.com/Vardot/varbase-patches/issues/883))
 - Change a patch for the Redirect module on Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach) -- re-rolled against Redirect 8.x-1.14: Redirect 8.x-1.14 changed `redirect.services.yml`, `RedirectRepository` and the tests, so `redirect--2026-07-05--2879648--mr-202.patch` no longer applies and stops `composer install`; `redirect--2026-12-17--2879648--mr-202.patch` re-rolls it, the rest of MR [!202](https://git.drupalcode.org/project/redirect/-/merge_requests/202) is unchanged and still unmerged upstream. A site locked to Redirect 8.x-1.13 updates `drupal/redirect` to 8.x-1.14 together with this release ([#2879648](https://www.drupal.org/i/2879648), [#897](https://github.com/Vardot/varbase-patches/issues/897))
 
 ## [11.0.69] - 2026-12-09
