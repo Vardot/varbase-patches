@@ -1,0 +1,13 @@
+diff --git a/src/Hook/LinkitHooks.php b/src/Hook/LinkitHooks.php
+index 30b1a99..36f4780 100644
+--- a/src/Hook/LinkitHooks.php
++++ b/src/Hook/LinkitHooks.php
+@@ -131,7 +131,7 @@ class LinkitHooks {
+     foreach ($fields as $field_name) {
+       $value = $form_state->getValue(['attributes', $field_name]);
+       if (empty($value)) {
+-        if (!empty($link_element)) {
++        if (!empty($link_element[$field_name])) {
+           $form_state->setValue(['attributes', $field_name], '');
+         }
+         else {
