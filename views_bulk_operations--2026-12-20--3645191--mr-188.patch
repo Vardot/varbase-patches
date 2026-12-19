@@ -1,0 +1,34 @@
+diff --git a/src/Plugin/Action/CancelUserAction.php b/src/Plugin/Action/CancelUserAction.php
+index 73eaa4e..b1e8ef7 100644
+--- a/src/Plugin/Action/CancelUserAction.php
++++ b/src/Plugin/Action/CancelUserAction.php
+@@ -80,7 +80,11 @@ class CancelUserAction extends ViewsBulkOperationsActionBase implements Containe
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?UserInterface $object = NULL): void {
++  public function execute(?object $object = NULL): void {
++    if (!$object instanceof UserInterface) {
++      throw new \InvalidArgumentException('Expected a user account.');
++    }
++
+     if ($object->id() === $this->currentUser->id() && (\count($this->context['list']) === 0 || \count($this->context['list']) > 1)) {
+       $this->messenger()->addError($this->t('The current user account cannot be canceled in a batch operation. Select your account only or cancel it from your account page.'));
+     }
+diff --git a/src/Plugin/Action/EntityDeleteAction.php b/src/Plugin/Action/EntityDeleteAction.php
+index c6c8216..b78ba7a 100644
+--- a/src/Plugin/Action/EntityDeleteAction.php
++++ b/src/Plugin/Action/EntityDeleteAction.php
+@@ -67,7 +67,11 @@ class EntityDeleteAction extends ViewsBulkOperationsActionBase implements Contai
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?EntityInterface $object = NULL): TranslatableMarkup {
++  public function execute(?object $object = NULL): TranslatableMarkup {
++    if (!$object instanceof EntityInterface) {
++      throw new \InvalidArgumentException('Expected a Drupal entity.');
++    }
++
+     if ($object instanceof TranslatableInterface && !$object->isDefaultTranslation()) {
+       try {
+         $untranslated_entity = $object->getUntranslated();
