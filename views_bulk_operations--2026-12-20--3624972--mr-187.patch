@@ -1,0 +1,121 @@
+diff --git a/src/Service/ViewsBulkOperationsActionProcessor.php b/src/Service/ViewsBulkOperationsActionProcessor.php
+index 13970ef..8c1ed0b 100644
+--- a/src/Service/ViewsBulkOperationsActionProcessor.php
++++ b/src/Service/ViewsBulkOperationsActionProcessor.php
+@@ -19,6 +19,7 @@ use Drupal\views_bulk_operations\Action\ViewsBulkOperationsActionInterface;
+ use Drupal\views_bulk_operations\ViewsBulkOperationsBatch;
+ use Symfony\Component\DependencyInjection\Attribute\Autowire;
+ use Symfony\Component\DependencyInjection\Attribute\AutowireCallable;
++use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
+ use Symfony\Component\HttpFoundation\RedirectResponse;
+ 
+ /**
+@@ -66,12 +67,11 @@ class ViewsBulkOperationsActionProcessor implements ViewsBulkOperationsActionPro
+   public function __construct(
+     protected readonly ViewsBulkOperationsViewDataInterface $viewDataService,
+     protected readonly ViewsBulkOperationsActionManager $actionManager,
+-    #[Autowire(service: AccountProxyInterface::class, lazy: true)]
+     protected readonly AccountProxyInterface $currentUser,
+     #[AutowireCallable(service: ModuleHandlerInterface::class, method: 'invokeAll')]
+     private readonly \Closure $invokeAll,
+-    #[AutowireCallable(service: EntityTypeManagerInterface::class, method: 'getDefinition', lazy: TRUE)]
+-    private readonly \Closure $getEntityTypeDefinition,
++    #[AutowireServiceClosure(EntityTypeManagerInterface::class)]
++    private readonly \Closure $entityTypeManagerClosure,
+     #[Autowire(service: 'plugin.manager.views.style')]
+     protected readonly ViewsPluginManager $stylePluginManager,
+   ) {}
+@@ -211,7 +211,7 @@ class ViewsBulkOperationsActionProcessor implements ViewsBulkOperationsActionPro
+     $entity_type_ids = $this->viewDataService->getEntityTypeIds();
+     $entity_type_id = \count($entity_type_ids) === 1 ? \reset($entity_type_ids) : NULL;
+     if ($entity_type_id !== NULL) {
+-      $entity_type_definition = ($this->getEntityTypeDefinition)($entity_type_id);
++      $entity_type_definition = ($this->entityTypeManagerClosure)()->getDefinition($entity_type_id);
+ 
+       if ($entity_type_definition->isTranslatable() && $entity_type_definition->hasKey('langcode')) {
+         $langcode_field = $entity_type_definition->getKey('langcode');
+diff --git a/src/Service/ViewsBulkOperationsViewData.php b/src/Service/ViewsBulkOperationsViewData.php
+index 3156292..1c82e5b 100644
+--- a/src/Service/ViewsBulkOperationsViewData.php
++++ b/src/Service/ViewsBulkOperationsViewData.php
+@@ -16,6 +16,7 @@ use Drupal\views_bulk_operations\Traits\ViewsBulkOperationsBulkFormKeyTrait;
+ use Drupal\views_bulk_operations\ViewEntityDataEvent;
+ use Drupal\views_bulk_operations\ViewsBulkOperationsEvent;
+ use Symfony\Component\DependencyInjection\Attribute\AutowireCallable;
++use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
+ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+ 
+ /**
+@@ -67,8 +68,8 @@ class ViewsBulkOperationsViewData implements ViewsBulkOperationsViewDataInterfac
+   public function __construct(
+     #[AutowireCallable(service: EventDispatcherInterface::class, method: 'dispatch')]
+     private readonly \Closure $dispatch,
+-    #[AutowireCallable(service: PagerManagerInterface::class, method: 'createPager', lazy: TRUE)]
+-    private readonly \Closure $createPager,
++    #[AutowireServiceClosure(PagerManagerInterface::class)]
++    private readonly \Closure $pagerManagerClosure,
+   ) {}
+ 
+   /**
+@@ -222,7 +223,7 @@ class ViewsBulkOperationsViewData implements ViewsBulkOperationsViewDataInterfac
+     }
+ 
+     if (\is_array($pager_options) && \array_key_exists('id', $pager_options)) {
+-      ($this->createPager)($pager_options['total_items'], $pager_options['items_per_page'], $pager_options['id']);
++      ($this->pagerManagerClosure)()->createPager($pager_options['total_items'], $pager_options['items_per_page'], $pager_options['id']);
+     }
+ 
+     return (int) $total_results;
+diff --git a/tests/src/Kernel/ServiceContainerDumpTest.php b/tests/src/Kernel/ServiceContainerDumpTest.php
+new file mode 100644
+index 0000000..5e4c0a3
+--- /dev/null
++++ b/tests/src/Kernel/ServiceContainerDumpTest.php
+@@ -0,0 +1,47 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\Tests\views_bulk_operations\Kernel;
++
++use Drupal\Component\DependencyInjection\Dumper\OptimizedPhpArrayDumper;
++use Drupal\KernelTests\KernelTestBase;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++use Symfony\Component\DependencyInjection\ContainerBuilder;
++
++/**
++ * Tests that Drupal can dump the services of the module.
++ *
++ * Kernel tests use the container without dumping it, while every site and
++ * functional test dumps it. Drupal's dumper rejects some arguments that the
++ * Symfony container builds, such as the one of a lazy #[Autowire].
++ */
++#[Group('views_bulk_operations')]
++#[RunTestsInSeparateProcesses]
++final class ServiceContainerDumpTest extends KernelTestBase {
++
++  /**
++   * {@inheritdoc}
++   */
++  protected static $modules = [
++    'system',
++    'user',
++    'views',
++    'views_bulk_operations',
++  ];
++
++  /**
++   * Tests the container dump holds the services of the module.
++   */
++  public function testContainerDump(): void {
++    // The kernel test container is the builder itself, never dumped.
++    self::assertInstanceOf(ContainerBuilder::class, $this->container);
++    $services = (new OptimizedPhpArrayDumper($this->container))->getArray()['services'];
++
++    foreach (['views_bulk_operations.processor', 'views_bulk_operations.data'] as $service_id) {
++      self::assertArrayHasKey($service_id, $services);
++    }
++  }
++
++}
