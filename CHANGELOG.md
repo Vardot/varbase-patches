@@ -6,7 +6,10 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [9.1.98] - 2026-12-19
+
 - Change the patches for the Linkit module on Issue #3158783 and Issue #3201405 -- after Linkit 7.1.0 was released: 7.1.0 moved the link dialog code to `src/Hook/LinkitHooks.php`, so `3158783-24.patch` and `3201405-2.patch` no longer apply and stop `composer install`; `linkit--2026-12-19--3158783.patch` and `linkit--2026-12-19--3201405.patch` re-roll them. A site locked to Linkit 7.0.x updates `drupal/linkit` to 7.1.0 together with this release ([#3158783](https://www.drupal.org/i/3158783), [#3201405](https://www.drupal.org/i/3201405), [#922](https://github.com/Vardot/varbase-patches/issues/922))
+
 ## [9.1.97] - 2026-12-17
 
 - Change a patch for the Redirect module on Issue #2879648: Redirects from aliased paths aren't triggered -- re-rolled against Redirect 8.x-1.14: Redirect 8.x-1.14 changed `redirect.services.yml`, `RedirectRepository` and the tests, so `redirect--2026-04-26--2879648--mr-109.patch` no longer applies and stops `composer install`; `redirect--2026-12-17--2879648--mr-109.patch` re-rolls it, the rest of MR [!109](https://git.drupalcode.org/project/redirect/-/merge_requests/109) is unchanged and still unmerged upstream. A site locked to Redirect 8.x-1.13 updates `drupal/redirect` to 8.x-1.14 together with this release ([#2879648](https://www.drupal.org/i/2879648), [#898](https://github.com/Vardot/varbase-patches/issues/898))
