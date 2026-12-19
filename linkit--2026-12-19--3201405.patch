@@ -1,0 +1,28 @@
+diff --git a/src/Hook/LinkitHooks.php b/src/Hook/LinkitHooks.php
+index 30b1a99..39dcd78 100644
+--- a/src/Hook/LinkitHooks.php
++++ b/src/Hook/LinkitHooks.php
+@@ -102,10 +102,22 @@ class LinkitHooks {
+         '#default_value' => $input[$field_name] ?? '',
+       ];
+     }
+-    // Add #submit callback that handles the data-* attributes.
++    // Add #validate & #submit callbacks that handles the data-* attributes.
++    array_unshift($form['#validate'], [$this, 'linkDialogValidate']);
+     array_unshift($form['#submit'], [$this, 'linkDialogSubmit']);
+   }
+ 
++  /**
++   * Validate the data-* attributes.
++   */
++  public function linkDialogValidate(array &$form, FormStateInterface $form_state) {
++    // Check if the 'href' is empty.
++    $href = $form_state->getValue(['attributes', 'href']);
++    if ($href == '') {
++      $form_state->setError($form['attributes']['href'], $this->t('Invalid URL'));
++    }
++  }
++
+   /**
+    * Handles the data-* attributes and href replacement when appropriate.
+    */
