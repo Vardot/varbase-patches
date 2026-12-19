@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the Linkit module on Issue #3201405: Edit internal link and remove the URL breaks layout builder: it only changes the CKEditor 4 link dialog, which Drupal 11 removed ([#3201405](https://www.drupal.org/i/3201405), [#932](https://github.com/Vardot/varbase-patches/issues/932))
 - Remove a patch for the Linkit module on Issue #3158783: Links around media images break when edited, using Linkit and CKeditor: it only changes the CKEditor 4 link dialog, which Drupal 11 removed ([#3158783](https://www.drupal.org/i/3158783), [#931](https://github.com/Vardot/varbase-patches/issues/931))
 - Remove a patch for the Update Helper module on Issue #3024165: Update Helper is no longer used on the 9.3.x line ([#3024165](https://www.drupal.org/i/3024165), [#920](https://github.com/Vardot/varbase-patches/issues/920))
 - Change the patches for the Linkit module on Issue #3158783 and Issue #3201405 -- after Linkit 7.1.0 was released: 7.1.0 moved the link dialog code to `src/Hook/LinkitHooks.php`, so `3158783-24.patch` and `3201405-2.patch` no longer apply and stop `composer install`; `linkit--2026-12-19--3158783.patch` and `linkit--2026-12-19--3201405.patch` re-roll them. A site locked to Linkit 7.0.x updates `drupal/linkit` to 7.1.0 together with this release ([#3158783](https://www.drupal.org/i/3158783), [#3201405](https://www.drupal.org/i/3201405), [#922](https://github.com/Vardot/varbase-patches/issues/922))
