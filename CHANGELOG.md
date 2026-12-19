@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the Linkit module on Issue #3201405: Edit internal link and remove the URL breaks layout builder: it only changes the CKEditor 4 link dialog, which Drupal 11 removed ([#3201405](https://www.drupal.org/i/3201405), [#930](https://github.com/Vardot/varbase-patches/issues/930))
 - Remove a patch for the Linkit module on Issue #3158783: Links around media images break when edited, using Linkit and CKeditor: it only changes the CKEditor 4 link dialog, which Drupal 11 removed ([#3158783](https://www.drupal.org/i/3158783), [#929](https://github.com/Vardot/varbase-patches/issues/929))
 ## [9.2.119] - 2026-12-19
 
