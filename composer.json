@@ -67,9 +67,6 @@
                 "Issue #3070343: Allow to add a Drupal core link with Link Widget for Image entities using Entity Embed Dialog in CKEditor": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/entity_embed--2026-11-20--3070343--reroll-1.8.0.patch",
                 "Issue #2679875: Inline Entity Form integration": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/entity_embed--2026-11-20--2679875--reroll-1.8.0.patch"
             },
-            "drupal/linkit": {
-                "Issue #3201405: Edit internal link and remove the URL breaks layout builder": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/linkit--2026-12-19--3201405.patch"
-            },
             "drupal/lb_ux": {
                 "Issue #3173730: Remove the change of default for auto-submit controller on the existing route to have a better behavior when adding a new section": "https://www.drupal.org/files/issues/2020-09-29/3173730-2.patch",
                 "Issue #3150012: Fix RuntimeException: Callable LayoutBuilderAccessCheck::access requires a value for the $section_storage argument": "https://www.drupal.org/files/issues/2020-10-11/3150012-12_0.patch"
