@@ -76,6 +76,7 @@
         "drupal/ui_patterns_ds-ui_patterns_ds": "~1.0",
         "drupal/update_helper": "dev-3604454-symfony-8#bf060ba347a94a30fd647382545436a27c5b19c9 as 4.1.1",
         "drupal/views_bulk_edit": "~3",
+        "drupal/views_bulk_operations": "~4",
         "drupal/webform": "~6.3.0",
         "drupal/webform_views": "~5",
         "drupal/webp": "~1",
