@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove a patch for the Gin Admin theme on fix: #3583491 Using null as an array offset is deprecated error on admin/content and admin/people -- after Gin 5.0.17 was released: Gin 5.0.17 checks `row.node_field_data_langcode is not null` in `views-view-field--status.html.twig` ([#3591598](https://www.drupal.org/i/3591598)); the patch no longer applies and stopped `composer install`. A site locked to Gin 5.0.16 or earlier gets the issue back until it updates `drupal/gin` to 5.0.17 ([#3583491](https://www.drupal.org/i/3583491), [#968](https://github.com/Vardot/varbase-patches/issues/968))
 - Remove a patch for the Gin Admin theme on fix: #3590827 Sticky form actions appear on node revision revert/delete confirm forms (incomplete exclusion pattern) -- after Gin 5.0.17 was released: Gin 5.0.17 carries the fix (`str_ends_with($form_id, '_confirm')` in `GinContentFormHelper`); the patch no longer applies and stopped `composer install`. A site locked to Gin 5.0.16 or earlier gets the issue back until it updates `drupal/gin` to 5.0.17 ([#3590827](https://www.drupal.org/i/3590827), [#966](https://github.com/Vardot/varbase-patches/issues/966))
 ## [11.0.72] - 2026-12-17
 
