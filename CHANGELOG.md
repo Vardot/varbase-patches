@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove all patches for the Layout Builder UX module: nothing on the 9.1.x line requires it ([#3173730](https://www.drupal.org/i/3173730), [#3150012](https://www.drupal.org/i/3150012), [#990](https://github.com/Vardot/varbase-patches/issues/990))
 - Remove all patches for the Component Libraries: Blocks module: nothing on the 9.1.x line requires it ([#3365591](https://www.drupal.org/i/3365591), [#3367477](https://www.drupal.org/i/3367477), [#989](https://github.com/Vardot/varbase-patches/issues/989))
 - ci: Ignore the CVE-2026-15917 advisory in the test project, which made Composer block every Drupal 10.6 core release ([#984](https://github.com/Vardot/varbase-patches/issues/984))
 
