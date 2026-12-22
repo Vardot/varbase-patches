@@ -193,6 +193,9 @@
             },
             "drupal/eca_metatag": {
                 "Issue #3541626: Drupal 12: execute() of the actions is not compatible with ExecutableInterface": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_metatag--2026-12-22--3541626--mr-4.patch"
+            },
+            "drupal/schemata": {
+                "Issue #3623694: Drupal 12 Support": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schemata--2026-12-22--3623694--mr-31.patch"
             }
         }
     }
