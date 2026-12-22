@@ -174,7 +174,7 @@
                 "Issue #3633572: SiteDomains fails with a TypeError when an entity is saved without a request": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/entity_usage--2026-12-22--3633572--mr-264.patch"
             },
             "drupal/layout_builder_perms": {
-                "Issue #3599564: Automated Drupal 12 compatibility fixes for layout_builder_perms 2.2.1": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_perms--2026-12-23--3599564--mr-31.patch"
+                "Issue #3599564: Automated Drupal 12 compatibility fixes for layout_builder_perms 2.2.1": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_perms--2026-12-23--3599564--mr-31--commit-8902716.patch"
             }
         }
     }
