@@ -1,0 +1,21 @@
+commit a92b4c9ccffd636a6bb1b96df2239f7f85fe979d
+Author: Jürgen Haas <juergen.haas@lakedrops.com>
+Date:   Mon Dec 14 09:25:20 2026 +0100
+
+    task: #3582658 Fix the deprecations reported on Drupal 11.5
+    
+    By: jurgenhaas
+
+diff --git a/src/Plugin/Action/Tamper.php b/src/Plugin/Action/Tamper.php
+index 45097af..90eec26 100644
+--- a/src/Plugin/Action/Tamper.php
++++ b/src/Plugin/Action/Tamper.php
+@@ -38,7 +38,7 @@ class Tamper extends ConfigurableActionBase {
+    * @throws \Drupal\Component\Plugin\Exception\PluginException
+    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     $value = $this->doTamper('eca_data', 'eca_token_name');
+     if ($value instanceof \stdClass) {
+       $value = $this->convertPlainObject($value);
