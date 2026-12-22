@@ -202,6 +202,9 @@
             },
             "drupal/layout_builder_blocks": {
                 "Issue #3599540: Automated Drupal 12 compatibility fixes for layout_builder_blocks 1.1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_blocks--2026-12-22--3599540--mr-12.patch"
+            },
+            "drupal/schemata": {
+                "Issue #3623694: Drupal 12 Support": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schemata--2026-12-22--3623694--mr-31.patch"
             }
         }
     }
