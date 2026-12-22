@@ -149,6 +149,9 @@
             },
             "drupal/webform": {
                 "Issue #3618362: Align definitions of getSortedDefinitions and getGroupedDefinitions with core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618362--mr-928.patch"
+            },
+            "drupal/consumers": {
+                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
             }
         }
     }
