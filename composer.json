@@ -157,6 +157,9 @@
             },
             "drupal/schema_metatag": {
                 "Issue #3602680: Automated Drupal 12 compatibility fixes for schema_metatag 3.0.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schema_metatag--2026-12-22--3602680--mr-146.patch"
+            },
+            "drupal/edit_media_modal": {
+                "Issue #3597533: Automated Drupal 12 compatibility fixes for edit_media_modal 2.1.0": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/edit_media_modal--2026-12-22--3597533--mr-11.patch"
             }
         }
     }
