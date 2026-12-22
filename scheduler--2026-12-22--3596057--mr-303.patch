@@ -1,0 +1,138 @@
+diff --git a/src/Attribute/SchedulerPlugin.php b/src/Attribute/SchedulerPlugin.php
+new file mode 100644
+index 0000000..f257040
+--- /dev/null
++++ b/src/Attribute/SchedulerPlugin.php
+@@ -0,0 +1,74 @@
++<?php
++
++namespace Drupal\scheduler\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a SchedulerPlugin attribute for plugin discovery.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class SchedulerPlugin extends Plugin {
++
++  /**
++   * Constructs a SchedulerPlugin attribute.
++   *
++   * @param string $id
++   *   The internal id / machine name of the plugin. This is usually the
++   *   entity_type_id followed by '_scheduler'.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the plugin.
++   * @param string|null $description
++   *   (optional) The description of the plugin.
++   * @param string|null $entityType
++   *   (optional) The entity type.
++   * @param string|null $dependency
++   *   (optional) The module dependency.
++   * @param string|null $typeFieldName
++   *   (optional) The name of the type/bundle field for the entity.
++   *   The default is the value of entity type 'bundle' key, so this property is
++   *   only needed if the entity type does not have a 'bundle' field.
++   * @param string|null $develGenerateForm
++   *   (optional) The form ID of the devel generate form.
++   * @param string|null $collectionRoute
++   *   (optional) The route of the collection overview page.
++   *   The default is entity.{$entityType}.collection so this property only
++   *   needs to be specified if that route is not the correct one.
++   * @param string|null $userViewRoute
++   *   (optional) The route of the scheduled view on the user profile page.
++   * @param string|null $schedulerEventClass
++   *   (optional) The event class for Scheduler events relating to activity on
++   *   the entity.
++   *   If not specified, will default to the standard class
++   *   \Drupal\scheduler\Event\Scheduler{EntityType}Events
++   *   The class must be in UpperCamelCase with no underscores, so if entityType
++   *   contains underscores then this property must be specified. The
++   *   convention in this case is to convert each word to upper case and remove
++   *   underscores.
++   * @param string|null $publishAction
++   *   (optional) The name of the publish action for the entity type.
++   *   This is used when the action name does not match the default pattern of
++   *   {entity type id}_publish_action.
++   * @param string|null $unpublishAction
++   *   (optional) The name of the unpublish action for the entity type.
++   *   This is used when the action name does not match the default pattern of
++   *   {entity type id}_unpublish_action.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?string $description = NULL,
++    public readonly ?string $entityType = NULL,
++    public readonly ?string $dependency = NULL,
++    public readonly ?string $typeFieldName = NULL,
++    public readonly ?string $develGenerateForm = NULL,
++    public readonly ?string $collectionRoute = NULL,
++    public readonly ?string $userViewRoute = NULL,
++    public readonly ?string $schedulerEventClass = NULL,
++    public readonly ?string $publishAction = NULL,
++    public readonly ?string $unpublishAction = NULL,
++  ) {
++  }
++
++}
+diff --git a/src/SchedulerPluginManager.php b/src/SchedulerPluginManager.php
+index f3cb0b0..2398a5c 100644
+--- a/src/SchedulerPluginManager.php
++++ b/src/SchedulerPluginManager.php
+@@ -6,7 +6,8 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+-use Drupal\scheduler\Annotation\SchedulerPlugin;
++use Drupal\scheduler\Annotation\SchedulerPlugin as SchedulerPluginAnnotation;
++use Drupal\scheduler\Attribute\SchedulerPlugin;
+ 
+ /**
+  * Provides a Scheduler Plugin Manager.
+@@ -15,13 +16,6 @@ use Drupal\scheduler\Annotation\SchedulerPlugin;
+  */
+ class SchedulerPluginManager extends DefaultPluginManager {
+ 
+-  /**
+-   * The entity type manager.
+-   *
+-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+-   */
+-  protected $entityTypeManager;
+-
+   /**
+    * Constructs a new SchedulerPluginManager object.
+    */
+@@ -29,25 +23,24 @@ class SchedulerPluginManager extends DefaultPluginManager {
+     \Traversable $namespaces,
+     CacheBackendInterface $cacheBackend,
+     ModuleHandlerInterface $module_handler,
+-    // Trailing comma is incompatible with PHPUnit 9.6.19 in Drupal 9.5 PHP 7.4.
+-    // phpcs:ignore Drupal.Functions.MultiLineFunctionDeclaration.MissingTrailingComma
+-    EntityTypeManagerInterface $entity_type_manager
++    protected EntityTypeManagerInterface $entityTypeManager,
+   ) {
+     $subdir = 'Plugin/Scheduler';
+     $plugin_interface = SchedulerPluginInterface::class;
+-    $plugin_definition_annotation_name = SchedulerPlugin::class;
++    $plugin_definition_attribute_name = SchedulerPlugin::class;
++    $plugin_definition_annotation_name = SchedulerPluginAnnotation::class;
+ 
+     parent::__construct(
+       $subdir,
+       $namespaces,
+       $module_handler,
+       $plugin_interface,
++      $plugin_definition_attribute_name,
+       $plugin_definition_annotation_name
+     );
+ 
+     $this->alterInfo('scheduler_info');
+     $this->setCacheBackend($cacheBackend, 'scheduler_info');
+-    $this->entityTypeManager = $entity_type_manager;
+   }
+ 
+   /**
