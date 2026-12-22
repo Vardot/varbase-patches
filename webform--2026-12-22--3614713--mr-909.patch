@@ -1,0 +1,233 @@
+diff --git a/modules/webform_node/src/Controller/WebformNodeReferencesListController.php b/modules/webform_node/src/Controller/WebformNodeReferencesListController.php
+--- a/modules/webform_node/src/Controller/WebformNodeReferencesListController.php
++++ b/modules/webform_node/src/Controller/WebformNodeReferencesListController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\webform_node\Controller;
+ 
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Entity\EntityListBuilder;
+@@ -422,44 +423,61 @@ class WebformNodeReferencesListController extends EntityListBuilder implements C
+    * {@inheritdoc}
+    */
+   public function buildOperations(EntityInterface $entity) {
+-    return ($entity instanceof NodeInterface) ? [
++    if (!$entity instanceof NodeInterface) {
++      return [];
++    }
++    $cacheability = new CacheableMetadata();
++    $build = [
+       '#type' => 'operations',
+-      '#links' => $this->getOperations($entity),
++      '#links' => $this->getOperations($entity, $cacheability),
+       '#prefix' => '<div class="webform-dropbutton">',
+       '#suffix' => '</div>',
+-    ] : [];
++    ];
++    $cacheability->applyTo($build);
++    return $build;
+   }
+ 
+   /**
+    * {@inheritdoc}
+    */
+-  public function getDefaultOperations(EntityInterface $entity) {
++  public function getDefaultOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL) {
++    $cacheability ??= new CacheableMetadata();
+     $route_parameters = [
+       'node' => $entity->id(),
+     ];
+     $operations = [];
+-    if ($entity->access('update')) {
++
++    $update_access = $entity->access('update', NULL, TRUE);
++    $cacheability->addCacheableDependency($update_access);
++    if ($update_access->isAllowed()) {
+       $operations['edit'] = [
+         'title' => $this->t('Edit'),
+         'url' => $this->ensureDestination($entity->toUrl('edit-form')),
+         'weight' => 10,
+       ];
+     }
+-    if ($entity->access('view')) {
++
++    $view_access = $entity->access('view', NULL, TRUE);
++    $cacheability->addCacheableDependency($view_access);
++    if ($view_access->isAllowed()) {
+       $operations['view'] = [
+         'title' => $this->t('View'),
+         'url' => $this->ensureDestination($entity->toUrl('canonical')),
+         'weight' => 20,
+       ];
+     }
+-    if ($entity->access('submission_view_any') && !$this->webform->isResultsDisabled()) {
++
++    $results_access = $entity->access('submission_view_any', NULL, TRUE);
++    $cacheability->addCacheableDependency($results_access);
++    if ($results_access->isAllowed() && !$this->webform->isResultsDisabled()) {
+       $operations['results'] = [
+         'title' => $this->t('Results'),
+         'url' => Url::fromRoute('entity.node.webform.results_submissions', $route_parameters),
+         'weight' => 30,
+       ];
+     }
+-    if ($entity->access('update')
++
++    if ($update_access->isAllowed()
+       && $this->webform->getSetting('share_node', TRUE)
+       && $this->moduleHandler()->moduleExists('webform_share')) {
+       $operations['share'] = [
+@@ -468,13 +486,17 @@ class WebformNodeReferencesListController extends EntityListBuilder implements C
+         'weight' => 40,
+       ];
+     }
+-    if ($entity->access('delete')) {
++
++    $delete_access = $entity->access('delete', NULL, TRUE);
++    $cacheability->addCacheableDependency($delete_access);
++    if ($delete_access->isAllowed()) {
+       $operations['delete'] = [
+         'title' => $this->t('Delete'),
+         'url' => $this->ensureDestination($entity->toUrl('delete-form')),
+         'weight' => 100,
+       ];
+     }
++
+     return $operations;
+   }
+ 
+diff --git a/src/WebformSubmissionListBuilder.php b/src/WebformSubmissionListBuilder.php
+--- a/src/WebformSubmissionListBuilder.php
++++ b/src/WebformSubmissionListBuilder.php
+@@ -4,6 +4,7 @@ namespace Drupal\webform;
+ 
+ use Drupal\Component\Render\FormattableMarkup;
+ use Drupal\Component\Utility\Html;
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Database\Database;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Entity\EntityListBuilder;
+@@ -1069,14 +1070,24 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  public function getDefaultOperations(EntityInterface $entity) {
++  public function getDefaultOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL) {
+     /** @var \Drupal\webform\WebformInterface $webform */
+     $webform = $entity->getWebform();
++    $cacheability ??= new CacheableMetadata();
+ 
+     $operations = [];
+ 
++    $update_access = $entity->access('update', NULL, TRUE);
++    $cacheability->addCacheableDependency($update_access);
++    $view_access = $entity->access('view', NULL, TRUE);
++    $cacheability->addCacheableDependency($view_access);
++    $duplicate_access = $entity->access('duplicate', NULL, TRUE);
++    $cacheability->addCacheableDependency($duplicate_access);
++    $delete_access = $entity->access('delete', NULL, TRUE);
++    $cacheability->addCacheableDependency($delete_access);
++
+     if ($this->account) {
+-      if ($entity->access('update')) {
++      if ($update_access->isAllowed()) {
+         $operations['edit'] = [
+           'title' => $this->t('Edit'),
+           'weight' => 10,
+@@ -1084,7 +1095,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('view')) {
++      if ($view_access->isAllowed()) {
+         $operations['view'] = [
+           'title' => $this->t('View'),
+           'weight' => 20,
+@@ -1092,7 +1103,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('duplicate') && $webform->getSetting('submission_user_duplicate')) {
++      if ($duplicate_access->isAllowed() && $webform->getSetting('submission_user_duplicate')) {
+         $operations['duplicate'] = [
+           'title' => $this->t('Duplicate'),
+           'weight' => 30,
+@@ -1100,7 +1111,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('delete')) {
++      if ($delete_access->isAllowed()) {
+         $operations['delete'] = [
+           'title' => $this->t('Delete'),
+           'weight' => 100,
+@@ -1110,7 +1121,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+       }
+     }
+     else {
+-      if ($entity->access('update')) {
++      if ($update_access->isAllowed()) {
+         $operations['edit'] = [
+           'title' => $this->t('Edit'),
+           'weight' => 10,
+@@ -1118,7 +1129,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('view')) {
++      if ($view_access->isAllowed()) {
+         $operations['view'] = [
+           'title' => $this->t('View'),
+           'weight' => 20,
+@@ -1126,7 +1137,9 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('notes')) {
++      $notes_access = $entity->access('notes', NULL, TRUE);
++      $cacheability->addCacheableDependency($notes_access);
++      if ($notes_access->isAllowed()) {
+         $operations['notes'] = [
+           'title' => $this->t('Notes'),
+           'weight' => 30,
+@@ -1134,14 +1147,16 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('resend') && $webform->hasMessageHandler()) {
++      $resend_access = $entity->access('resend', NULL, TRUE);
++      $cacheability->addCacheableDependency($resend_access);
++      if ($resend_access->isAllowed() && $webform->hasMessageHandler()) {
+         $operations['resend'] = [
+           'title' => $this->t('Resend'),
+           'weight' => 40,
+           'url' => $this->requestHandler->getUrl($entity, $this->sourceEntity, 'webform_submission.resend_form'),
+         ];
+       }
+-      if ($entity->access('duplicate')) {
++      if ($duplicate_access->isAllowed()) {
+         $operations['duplicate'] = [
+           'title' => $this->t('Duplicate'),
+           'weight' => 50,
+@@ -1149,7 +1164,7 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('delete')) {
++      if ($delete_access->isAllowed()) {
+         $operations['delete'] = [
+           'title' => $this->t('Delete'),
+           'weight' => 100,
+@@ -1158,7 +1173,9 @@ class WebformSubmissionListBuilder extends EntityListBuilder {
+         ];
+       }
+ 
+-      if ($entity->access('view_any')
++      $view_any_access = $entity->access('view_any', NULL, TRUE);
++      $cacheability->addCacheableDependency($view_any_access);
++      if ($view_any_access->isAllowed()
+         && $this->currentUser->hasPermission('access webform submission log')
+         && $webform->hasSubmissionLog()
+         && $this->moduleHandler->moduleExists('webform_submission_log')) {
