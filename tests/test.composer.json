@@ -42,6 +42,7 @@
         "drupal/easy_email": "~3",
         "drupal/eca_helper": "~3",
         "drupal/eca_metatag": "~2",
+        "drupal/eca_vbo": "~2",
         "drupal/edit_media_modal": "~2",
         "drupal/embed": "~1",
         "drupal/entity": "~1",
