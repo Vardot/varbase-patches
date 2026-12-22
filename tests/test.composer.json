@@ -44,6 +44,7 @@
         "drupal/google_analytics": "~4",
         "drupal/inline_entity_form": "~3",
         "drupal/jsonapi_extras": "~3",
+        "drupal/layout_builder_blocks": "~1",
         "drupal/layout_library": "*",
         "drupal/linkit": "~7",
         "drupal/login_destination": "^2",
