@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- ci: Ignore the CVE-2026-15917 advisory in the test project, which made Composer block every Drupal 10.6 core release ([#984](https://github.com/Vardot/varbase-patches/issues/984))
+
 ## [10.0.150] - 2026-12-10
 
 - Remove a patch for the Paragraphs module on Issue #3090200 ([#859](https://github.com/Vardot/varbase-patches/pull/859))
