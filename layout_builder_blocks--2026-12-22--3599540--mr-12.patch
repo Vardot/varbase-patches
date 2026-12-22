@@ -1,0 +1,22 @@
+diff --git a/src/EventSubscriber/BlockComponentRenderArraySubscriber.php b/src/EventSubscriber/BlockComponentRenderArraySubscriber.php
+index 38a9b5a..c6e7092 100644
+--- a/src/EventSubscriber/BlockComponentRenderArraySubscriber.php
++++ b/src/EventSubscriber/BlockComponentRenderArraySubscriber.php
+@@ -54,7 +54,7 @@ class BlockComponentRenderArraySubscriber implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[LayoutBuilderEvents::SECTION_COMPONENT_BUILD_RENDER_ARRAY] = ['onBuildRender', 50];
+     return $events;
+   }
+diff --git a/layout_builder_blocks.info.yml b/layout_builder_blocks.info.yml
+index a09eb19..5223d93 100644
+--- a/layout_builder_blocks.info.yml
++++ b/layout_builder_blocks.info.yml
+@@ -3,3 +3,3 @@ description: 'Add UI styles support to blocks from Layout Builder module.'
+ type: module
+-core_version_requirement: ^9.3 || ^10 || ^11
++core_version_requirement: ^9.3 || ^10 || ^11 || ^12
+ configure: layout_builder_blocks.styles
