@@ -1,0 +1,36 @@
+diff --git a/src/SiteDomains.php b/src/SiteDomains.php
+index f45d9d35e9bfabf18ac711f4d81ddad3f2ff473a..07891c32d4f3e6d4acd1e37000664abf5932f093 100644
+--- a/src/SiteDomains.php
++++ b/src/SiteDomains.php
+@@ -9,6 +9,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Routing\RequestContext;
+ use Drupal\Core\StreamWrapper\LocalStream;
+ use Drupal\Core\StreamWrapper\StreamWrapperInterface;
++use Symfony\Component\HttpFoundation\RequestStack;
+ use Symfony\Component\DependencyInjection\Attribute\Autowire;
+ 
+ /**
+@@ -37,6 +38,7 @@ readonly final class SiteDomains {
+     RequestContext $requestContext,
+     #[Autowire(service: 'stream_wrapper.public')]
+     StreamWrapperInterface $publicStream,
++    ?RequestStack $requestStack = NULL,
+   ) {
+     $site_domains = $configFactory->get('entity_usage.settings')->get('site_domains') ?? [];
+ 
+@@ -47,8 +49,13 @@ readonly final class SiteDomains {
+     }
+ 
+     // Auto-discover the site base URL from the current request context.
+-    $base_url = rtrim(mb_strtolower($requestContext->getCompleteBaseUrl()), '/');
+-    foreach (self::stringsToConfig([$base_url]) as $entry) {
++    $base_url = $requestContext->getCompleteBaseUrl();
++    // The Drupal CLI bootstraps a request without routing it.
++    $request = $requestStack?->getCurrentRequest();
++    if ($base_url === NULL && $request !== NULL) {
++      $base_url = $request->getSchemeAndHttpHost() . $requestContext->getBaseUrl();
++    }
++    foreach (self::stringsToConfig($base_url ? [rtrim($base_url, '/')] : []) as $entry) {
+       if (!in_array($entry, $site_domains, TRUE)) {
+         $site_domains[] = $entry;
+       }
