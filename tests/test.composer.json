@@ -65,6 +65,11 @@
     },
     "config": {
         "sort-packages": true,
+        "audit": {
+            "ignore": {
+                "PKSA-jny8-frgs-hf8q": "CVE-2026-15917 lists every drupal/core below 11.3.14 as affected with no fixed 10.6 release, so Composer blocks all of 10.6.x. CI test project only."
+            }
+        },
         "allow-plugins": {
             "composer/installers": true,
             "cweagans/composer-patches": true,
