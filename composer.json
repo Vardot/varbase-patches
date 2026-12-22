@@ -172,6 +172,9 @@
             },
             "drupal/access_unpublished": {
                 "Issue #3594523: Automated Drupal 12 compatibility fixes for access_unpublished 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/access_unpublished--2026-12-22--3594523--mr-55.patch"
+            },
+            "drupal/consumers": {
+                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
             }
         }
     }
