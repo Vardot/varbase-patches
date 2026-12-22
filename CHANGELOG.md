@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Change a patch for the Redirect module on Issue #2879648: Redirects from aliased paths aren't triggered -- re-rolled against Redirect 8.x-1.14: Redirect 8.x-1.14 no longer takes `redirect--2026-04-26--2879648--mr-109.patch`, which stopped `composer install`; the entry now uses `redirect--2026-12-17--2879648--mr-109.patch`, as on 9.1.x. A site still on Redirect 8.x-1.13 should update `drupal/redirect` to 8.x-1.14 with this release ([#2879648](https://www.drupal.org/i/2879648), [#987](https://github.com/Vardot/varbase-patches/issues/987))
 - ci: Ignore the CVE-2026-15917 advisory in the test project, which made Composer block every Drupal 10.6 core release ([#984](https://github.com/Vardot/varbase-patches/issues/984))
 
 ## [10.0.150] - 2026-12-10
