@@ -53,7 +53,7 @@
         "drupal/field_validation": "~3.0",
         "drupal/gin": "~5",
         "drupal/google_analytics": "~4",
-        "drupal/imagemagick": "~4.0",
+        "drupal/imagemagick": "~5.0",
         "drupal/inline_entity_form": "~3",
         "drupal/layout_builder_perms": "~2",
         "drupal/node_edit_protection": "~1.0",
