@@ -31,6 +31,7 @@
         "drupal/block_class": "~4",
         "drupal/coffee": "~2",
         "drupal/consumers": "~1",
+        "drupal/content_lock": "~3",
         "drupal/content_planner": "*",
         "drupal/core-composer-scaffold": "~12.0.0",
         "drupal/core-recommended": "~12.0.0",
