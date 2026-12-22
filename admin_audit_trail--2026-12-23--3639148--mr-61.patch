@@ -1,0 +1,40 @@
+diff --git a/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php b/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
+index e84dcd1..a2db2f5 100644
+--- a/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
++++ b/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
+@@ -47,14 +47,17 @@ class AdminAuditTrailUserHooks {
+    */
+   #[Hook('user_update')]
+   public function userUpdate($account) {
++    // The magic "original" property is removed in Drupal 12.
++    $original = method_exists($account, 'getOriginal') ? $account->getOriginal() : ($account->original ?? NULL);
++    $original = $original ?? $account;
+     $log = [
+       'type' => 'user',
+       'operation' => 'update',
+       'description' => $this->t('%name (uid %uid)', [
+-        '%name' => $account->original->getDisplayName(),
+-        '%uid' => $account->original->id(),
++        '%name' => $original->getDisplayName(),
++        '%uid' => $original->id(),
+       ]),
+-      'ref_numeric' => $account->original->id(),
++      'ref_numeric' => $original->id(),
+       'ref_char' => $account->getDisplayName(),
+     ];
+     admin_audit_trail_insert($log);
+diff --git a/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php b/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
+index fd85479..5b478cc 100644
+--- a/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
++++ b/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
+@@ -40,7 +40,9 @@ class AdminAuditTrailUserRolesHooks {
+    */
+   #[Hook('user_update')]
+   public function userUpdate($account) {
+-    $original_roles = $account->original->getRoles();
++    // The magic "original" property is removed in Drupal 12.
++    $original = method_exists($account, 'getOriginal') ? $account->getOriginal() : ($account->original ?? NULL);
++    $original_roles = $original ? $original->getRoles() : $account->getRoles();
+     $current_roles = $account->getRoles();
+     $role_operations = [
+       'role_added' => array_diff($current_roles, $original_roles),
