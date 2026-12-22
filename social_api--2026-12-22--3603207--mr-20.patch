@@ -1,0 +1,110 @@
+diff --git a/composer.json b/composer.json
+index d59a7a1..35746dd 100755
+--- a/composer.json
++++ b/composer.json
+@@ -33,7 +33,7 @@
+     "require" : {
+         "ext-openssl": "*",
+         "league/oauth2-client": "^2.0",
+-        "drupal/core": "^9.5 || ^10 || ^11"
++        "drupal/core": "^10.3 || ^11 || ^12"
+     },
+     "require-dev": {
+         "drupal/coder": "^8.3",
+diff --git a/src/Attribute/Network.php b/src/Attribute/Network.php
+new file mode 100644
+index 0000000..65d838b
+--- /dev/null
++++ b/src/Attribute/Network.php
+@@ -0,0 +1,60 @@
++<?php
++
++namespace Drupal\social_api\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Social Network attribute object.
++ *
++ * Plugin Namespace: Plugin\Network.
++ *
++ * The property names match the keys of the plugin definition, the same keys
++ * the Network annotation uses.
++ *
++ * @see \Drupal\social_api\Annotation\Network
++ * @see \Drupal\social_api\Plugin\NetworkManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class Network extends Plugin {
++
++  /**
++   * Constructs a Network attribute.
++   *
++   * @param string $id
++   *   The plugin ID, usually the module machine name.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|string|null $social_network
++   *   (optional) The social network service implemented by the plugin.
++   * @param string|null $type
++   *   (optional) The type of the plugin, for example "social_auth".
++   * @param array $handlers
++   *   (optional) A list of extra handlers, for example the settings handler.
++   * @param string|null $short_name
++   *   (optional) The short name of the network, used in routes and paths.
++   * @param string|null $img_path
++   *   (optional) The path of the network image, relative to the module.
++   * @param string|null $class_name
++   *   (optional) The fully qualified class name of the plugin SDK.
++   * @param string|null $auth_manager
++   *   (optional) The fully qualified class name of the auth manager.
++   * @param array $routes
++   *   (optional) The route names of the network, keyed by purpose.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup|string|null $social_network = NULL,
++    public readonly ?string $type = NULL,
++    public readonly array $handlers = [],
++    public readonly ?string $short_name = NULL,
++    public readonly ?string $img_path = NULL,
++    public readonly ?string $class_name = NULL,
++    public readonly ?string $auth_manager = NULL,
++    public readonly array $routes = [],
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Plugin/NetworkManager.php b/src/Plugin/NetworkManager.php
+index 851f90a..a97546a 100755
+--- a/src/Plugin/NetworkManager.php
++++ b/src/Plugin/NetworkManager.php
+@@ -5,6 +5,8 @@
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\social_api\Annotation\Network as NetworkAnnotation;
++use Drupal\social_api\Attribute\Network as NetworkAttribute;
+ 
+ /**
+  * Provides the Social Network plugin manager.
+@@ -23,7 +25,7 @@ class NetworkManager extends DefaultPluginManager {
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/Network', $namespaces, $module_handler, 'Drupal\social_api\Plugin\NetworkInterface', 'Drupal\social_api\Annotation\Network');
++    parent::__construct('Plugin/Network', $namespaces, $module_handler, NetworkInterface::class, NetworkAttribute::class, NetworkAnnotation::class);
+ 
+     $this->alterInfo('social_api_network_info');
+     $this->setCacheBackend($cache_backend, 'social_api_network_plugins');
+diff --git a/social_api.info.yml b/social_api.info.yml
+index ed5d59b..f53a0f5 100755
+--- a/social_api.info.yml
++++ b/social_api.info.yml
+@@ -4,3 +4,3 @@ description: Common interface for communicating with social networking services.
+ package: Social
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ configure: social_api.admin_config
