@@ -154,6 +154,9 @@
             "drupal/storybook": {
                 "Issue #3609650: PHP Fatal error: getCssAssets() missing $with_dependencies param": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/storybook--2026-12-13--3609650--mr-30.patch",
                 "Issue #3609652: Add the array return type to AlterBodySubscriber::getSubscribedEvents() for Symfony 8": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/storybook--2026-12-22--3609652--mr-31.patch"
+            },
+            "drupal/schema_metatag": {
+                "Issue #3602680: Automated Drupal 12 compatibility fixes for schema_metatag 3.0.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schema_metatag--2026-12-22--3602680--mr-146.patch"
             }
         }
     }
