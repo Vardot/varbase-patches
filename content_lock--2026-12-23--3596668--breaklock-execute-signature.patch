@@ -1,0 +1,17 @@
+diff --git a/src/Plugin/Action/BreakLock.php b/src/Plugin/Action/BreakLock.php
+index 3da5c73..d77260b 100644
+--- a/src/Plugin/Action/BreakLock.php
++++ b/src/Plugin/Action/BreakLock.php
+@@ -64,8 +64,10 @@ class BreakLock extends ActionBase implements ContainerFactoryPluginInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?ContentEntityInterface $object = NULL): void {
+-    $this->lockService->release($object);
++  public function execute(?object $object = NULL): void {
++    if ($object instanceof ContentEntityInterface) {
++      $this->lockService->release($object);
++    }
+   }
+ 
+   /**
