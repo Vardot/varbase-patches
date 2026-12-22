@@ -1,0 +1,569 @@
+diff --git a/modules/rh_commerce/src/Plugin/RabbitHoleEntityPlugin/Product.php b/modules/rh_commerce/src/Plugin/RabbitHoleEntityPlugin/Product.php
+index 2ec80b7..96e232a 100644
+--- a/modules/rh_commerce/src/Plugin/RabbitHoleEntityPlugin/Product.php
++++ b/modules/rh_commerce/src/Plugin/RabbitHoleEntityPlugin/Product.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_commerce\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for commerce products.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_commerce",
+- *  label = @Translation("Commerce product (deprecated)"),
+- *  entityType = "commerce_product"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_commerce',
++  label: new TranslatableMarkup('Commerce product (deprecated)'),
++  entityType: 'commerce_product',
++)]
+ class Product extends RabbitHoleEntityPluginBase {
+ 
+ }
+diff --git a/modules/rh_file/src/Plugin/RabbitHoleEntityPlugin/File.php b/modules/rh_file/src/Plugin/RabbitHoleEntityPlugin/File.php
+index 80425bf..ec45da5 100644
+--- a/modules/rh_file/src/Plugin/RabbitHoleEntityPlugin/File.php
++++ b/modules/rh_file/src/Plugin/RabbitHoleEntityPlugin/File.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_file\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for nodes.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_file",
+- *  label = @Translation("File (deprecated)"),
+- *  entityType = "file"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_file',
++  label: new TranslatableMarkup('File (deprecated)'),
++  entityType: 'file',
++)]
+ class File extends RabbitHoleEntityPluginBase {
+ 
+ }
+diff --git a/modules/rh_group/src/Plugin/RabbitHoleEntityPlugin/Group.php b/modules/rh_group/src/Plugin/RabbitHoleEntityPlugin/Group.php
+index 2bb93c7..f454eab 100644
+--- a/modules/rh_group/src/Plugin/RabbitHoleEntityPlugin/Group.php
++++ b/modules/rh_group/src/Plugin/RabbitHoleEntityPlugin/Group.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_group\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for Group.
+  *
+- * @RabbitHoleEntityPlugin(
+- *   id = "rh_group",
+- *   label = @Translation("Group (deprecated)"),
+- *   entityType = "group"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_group',
++  label: new TranslatableMarkup('Group (deprecated)'),
++  entityType: 'group',
++)]
+ class Group extends RabbitHoleEntityPluginBase {
+ 
+ }
+diff --git a/modules/rh_media/src/Plugin/RabbitHoleEntityPlugin/Media.php b/modules/rh_media/src/Plugin/RabbitHoleEntityPlugin/Media.php
+index cd9c273..9a8ad16 100644
+--- a/modules/rh_media/src/Plugin/RabbitHoleEntityPlugin/Media.php
++++ b/modules/rh_media/src/Plugin/RabbitHoleEntityPlugin/Media.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_media\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for media.
+  *
+- * @RabbitHoleEntityPlugin(
+- *   id = "rh_media",
+- *   label = @Translation("Media (deprecated)"),
+- *   entityType = "media"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_media',
++  label: new TranslatableMarkup('Media (deprecated)'),
++  entityType: 'media',
++)]
+ class Media extends RabbitHoleEntityPluginBase {
+ 
+ }
+diff --git a/modules/rh_node/src/Plugin/RabbitHoleEntityPlugin/Node.php b/modules/rh_node/src/Plugin/RabbitHoleEntityPlugin/Node.php
+index 4677b1c..982d969 100644
+--- a/modules/rh_node/src/Plugin/RabbitHoleEntityPlugin/Node.php
++++ b/modules/rh_node/src/Plugin/RabbitHoleEntityPlugin/Node.php
+@@ -4,20 +4,21 @@ namespace Drupal\rh_node\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for nodes.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_node",
+- *  label = @Translation("Node (deprecated)"),
+- *  entityType = "node"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_node',
++  label: new TranslatableMarkup('Node (deprecated)'),
++  entityType: 'node',
++)]
+ class Node extends RabbitHoleEntityPluginBase {
+ 
+   /**
+diff --git a/modules/rh_paragraphs_library/src/Plugin/RabbitHoleEntityPlugin/ParagraphsLibraryItem.php b/modules/rh_paragraphs_library/src/Plugin/RabbitHoleEntityPlugin/ParagraphsLibraryItem.php
+index 16ab5cc..19ff7d7 100644
+--- a/modules/rh_paragraphs_library/src/Plugin/RabbitHoleEntityPlugin/ParagraphsLibraryItem.php
++++ b/modules/rh_paragraphs_library/src/Plugin/RabbitHoleEntityPlugin/ParagraphsLibraryItem.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_paragraphs_library\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for paragraphs_library_item.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_paragraphs_library_item",
+- *  label = @Translation("Paragraphs Library Item (deprecated)"),
+- *  entityType = "paragraphs_library_item"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_paragraphs_library_item',
++  label: new TranslatableMarkup('Paragraphs Library Item (deprecated)'),
++  entityType: 'paragraphs_library_item',
++)]
+ class ParagraphsLibraryItem extends RabbitHoleEntityPluginBase {
+ 
+   /**
+diff --git a/modules/rh_taxonomy/src/Plugin/RabbitHoleEntityPlugin/Taxonomy.php b/modules/rh_taxonomy/src/Plugin/RabbitHoleEntityPlugin/Taxonomy.php
+index 50e1a04..11da353 100644
+--- a/modules/rh_taxonomy/src/Plugin/RabbitHoleEntityPlugin/Taxonomy.php
++++ b/modules/rh_taxonomy/src/Plugin/RabbitHoleEntityPlugin/Taxonomy.php
+@@ -3,20 +3,21 @@
+ namespace Drupal\rh_taxonomy\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for taxonomy.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_taxonomy_term",
+- *  label = @Translation("Taxonomy Term (deprecated)"),
+- *  entityType = "taxonomy_term"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_taxonomy_term',
++  label: new TranslatableMarkup('Taxonomy Term (deprecated)'),
++  entityType: 'taxonomy_term',
++)]
+ class Taxonomy extends RabbitHoleEntityPluginBase {
+ 
+ }
+diff --git a/modules/rh_user/src/Plugin/RabbitHoleEntityPlugin/User.php b/modules/rh_user/src/Plugin/RabbitHoleEntityPlugin/User.php
+index 2d226ba..0fe843b 100644
+--- a/modules/rh_user/src/Plugin/RabbitHoleEntityPlugin/User.php
++++ b/modules/rh_user/src/Plugin/RabbitHoleEntityPlugin/User.php
+@@ -4,20 +4,21 @@ namespace Drupal\rh_user\Plugin\RabbitHoleEntityPlugin;
+ 
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin;
+ 
+ /**
+  * Implements rabbit hole behavior for users.
+  *
+- * @RabbitHoleEntityPlugin(
+- *  id = "rh_user",
+- *  label = @Translation("User (deprecated)"),
+- *  entityType = "user"
+- * )
+- *
+  * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
+  *
+  * @see https://www.drupal.org/node/3359194
+  */
++#[RabbitHoleEntityPlugin(
++  id: 'rh_user',
++  label: new TranslatableMarkup('User (deprecated)'),
++  entityType: 'user',
++)]
+ class User extends RabbitHoleEntityPluginBase {
+ 
+   /**
+diff --git a/src/Attribute/RabbitHoleBehaviorPlugin.php b/src/Attribute/RabbitHoleBehaviorPlugin.php
+new file mode 100644
+index 0000000..30c50e8
+--- /dev/null
++++ b/src/Attribute/RabbitHoleBehaviorPlugin.php
+@@ -0,0 +1,35 @@
++<?php
++
++namespace Drupal\rabbit_hole\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Rabbit hole behavior plugin attribute object.
++ *
++ * Plugin Namespace: Plugin\RabbitHoleBehaviorPlugin.
++ *
++ * @see \Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class RabbitHoleBehaviorPlugin extends Plugin {
++
++  /**
++   * Constructs a RabbitHoleBehaviorPlugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   (optional) The label of the plugin.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/RabbitHoleEntityPlugin.php b/src/Attribute/RabbitHoleEntityPlugin.php
+new file mode 100644
+index 0000000..8a4846d
+--- /dev/null
++++ b/src/Attribute/RabbitHoleEntityPlugin.php
+@@ -0,0 +1,42 @@
++<?php
++
++namespace Drupal\rabbit_hole\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Rabbit hole entity plugin attribute object.
++ *
++ * Plugin Namespace: Plugin\RabbitHoleEntityPlugin.
++ *
++ * @see \Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginManager
++ * @see plugin_api
++ *
++ * @deprecated in rabbit_hole:2.0.0 and is removed from rabbit_hole:3.0.0. Content entity types are supported by default now.
++ *
++ * @see https://www.drupal.org/node/3359194
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class RabbitHoleEntityPlugin extends Plugin {
++
++  /**
++   * Constructs a RabbitHoleEntityPlugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   (optional) The label of the plugin.
++   * @param string|null $entityType
++   *   (optional) The string id of the affected entity.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?string $entityType = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/EventSubscriber/RabbitHoleSubscriber.php b/src/EventSubscriber/RabbitHoleSubscriber.php
+index 3842d28..c48a0da 100644
+--- a/src/EventSubscriber/RabbitHoleSubscriber.php
++++ b/src/EventSubscriber/RabbitHoleSubscriber.php
+@@ -32,7 +32,7 @@ class RabbitHoleSubscriber implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events['kernel.request'] = ['onRequest', 28];
+     $events['kernel.response'] = ['onResponse'];
+     return $events;
+diff --git a/src/Plugin/RabbitHoleBehaviorPlugin/AccessDenied.php b/src/Plugin/RabbitHoleBehaviorPlugin/AccessDenied.php
+index e063df5..86c1042 100644
+--- a/src/Plugin/RabbitHoleBehaviorPlugin/AccessDenied.php
++++ b/src/Plugin/RabbitHoleBehaviorPlugin/AccessDenied.php
+@@ -6,15 +6,16 @@ use Drupal\Core\Entity\EntityInterface;
+ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+ use Symfony\Component\HttpFoundation\Response;
+ use Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleBehaviorPlugin;
+ 
+ /**
+  * Denies access to a page.
+- *
+- * @RabbitHoleBehaviorPlugin(
+- *   id = "access_denied",
+- *   label = @Translation("Access denied")
+- * )
+  */
++#[RabbitHoleBehaviorPlugin(
++  id: 'access_denied',
++  label: new TranslatableMarkup('Access denied'),
++)]
+ class AccessDenied extends RabbitHoleBehaviorPluginBase {
+ 
+   /**
+diff --git a/src/Plugin/RabbitHoleBehaviorPlugin/DisplayPage.php b/src/Plugin/RabbitHoleBehaviorPlugin/DisplayPage.php
+index 68f13b7..9a13143 100644
+--- a/src/Plugin/RabbitHoleBehaviorPlugin/DisplayPage.php
++++ b/src/Plugin/RabbitHoleBehaviorPlugin/DisplayPage.php
+@@ -3,15 +3,16 @@
+ namespace Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPlugin;
+ 
+ use Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleBehaviorPlugin;
+ 
+ /**
+  * Does nothing (displays a page).
+- *
+- * @RabbitHoleBehaviorPlugin(
+- *   id = "display_page",
+- *   label = @Translation("Display the page")
+- * )
+  */
++#[RabbitHoleBehaviorPlugin(
++  id: 'display_page',
++  label: new TranslatableMarkup('Display the page'),
++)]
+ class DisplayPage extends RabbitHoleBehaviorPluginBase {
+ 
+   // Empty class: just does RabbitHoleBehaviorBase's defaults, which is nothing.
+diff --git a/src/Plugin/RabbitHoleBehaviorPlugin/PageNotFound.php b/src/Plugin/RabbitHoleBehaviorPlugin/PageNotFound.php
+index 65d8a12..c3ae150 100644
+--- a/src/Plugin/RabbitHoleBehaviorPlugin/PageNotFound.php
++++ b/src/Plugin/RabbitHoleBehaviorPlugin/PageNotFound.php
+@@ -6,15 +6,16 @@ use Drupal\Core\Entity\EntityInterface;
+ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+ use Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginBase;
+ use Symfony\Component\HttpFoundation\Response;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleBehaviorPlugin;
+ 
+ /**
+  * Denies access to a page.
+- *
+- * @RabbitHoleBehaviorPlugin(
+- *   id = "page_not_found",
+- *   label = @Translation("Page not found")
+- * )
+  */
++#[RabbitHoleBehaviorPlugin(
++  id: 'page_not_found',
++  label: new TranslatableMarkup('Page not found'),
++)]
+ class PageNotFound extends RabbitHoleBehaviorPluginBase {
+ 
+   /**
+diff --git a/src/Plugin/RabbitHoleBehaviorPlugin/PageRedirect.php b/src/Plugin/RabbitHoleBehaviorPlugin/PageRedirect.php
+index f89a38d..6ff1b21 100644
+--- a/src/Plugin/RabbitHoleBehaviorPlugin/PageRedirect.php
++++ b/src/Plugin/RabbitHoleBehaviorPlugin/PageRedirect.php
+@@ -21,15 +21,16 @@ use Drupal\rabbit_hole\Exception\InvalidRedirectResponseException;
+ use Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginManager;
+ use Symfony\Component\HttpFoundation\Response;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\rabbit_hole\Attribute\RabbitHoleBehaviorPlugin;
+ 
+ /**
+  * Redirects to another page.
+- *
+- * @RabbitHoleBehaviorPlugin(
+- *   id = "page_redirect",
+- *   label = @Translation("Page redirect")
+- * )
+  */
++#[RabbitHoleBehaviorPlugin(
++  id: 'page_redirect',
++  label: new TranslatableMarkup('Page redirect'),
++)]
+ class PageRedirect extends RabbitHoleBehaviorPluginBase implements ContainerFactoryPluginInterface {
+   use StringTranslationTrait;
+ 
+diff --git a/src/Plugin/RabbitHoleBehaviorPluginManager.php b/src/Plugin/RabbitHoleBehaviorPluginManager.php
+index 886da4c..10e71a2 100644
+--- a/src/Plugin/RabbitHoleBehaviorPluginManager.php
++++ b/src/Plugin/RabbitHoleBehaviorPluginManager.php
+@@ -23,7 +23,7 @@ class RabbitHoleBehaviorPluginManager extends DefaultPluginManager {
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/RabbitHoleBehaviorPlugin', $namespaces, $module_handler, 'Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginInterface', 'Drupal\rabbit_hole\Annotation\RabbitHoleBehaviorPlugin');
++    parent::__construct('Plugin/RabbitHoleBehaviorPlugin', $namespaces, $module_handler, 'Drupal\rabbit_hole\Plugin\RabbitHoleBehaviorPluginInterface', 'Drupal\rabbit_hole\Attribute\RabbitHoleBehaviorPlugin', 'Drupal\rabbit_hole\Annotation\RabbitHoleBehaviorPlugin');
+ 
+     $this->alterInfo('rabbit_hole_rabbit_hole_behavior_plugin_info');
+     $this->setCacheBackend($cache_backend, 'rabbit_hole_rabbit_hole_behavior_plugin_plugins');
+diff --git a/src/Plugin/RabbitHoleEntityPluginManager.php b/src/Plugin/RabbitHoleEntityPluginManager.php
+index 310923f..908ae24 100644
+--- a/src/Plugin/RabbitHoleEntityPluginManager.php
++++ b/src/Plugin/RabbitHoleEntityPluginManager.php
+@@ -38,7 +38,7 @@ class RabbitHoleEntityPluginManager extends DefaultPluginManager {
+     ModuleHandlerInterface $module_handler,
+     EntityTypeManagerInterface $entity_type_manager
+   ) {
+-    parent::__construct('Plugin/RabbitHoleEntityPlugin', $namespaces, $module_handler, 'Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginInterface', 'Drupal\rabbit_hole\Annotation\RabbitHoleEntityPlugin');
++    parent::__construct('Plugin/RabbitHoleEntityPlugin', $namespaces, $module_handler, 'Drupal\rabbit_hole\Plugin\RabbitHoleEntityPluginInterface', 'Drupal\rabbit_hole\Attribute\RabbitHoleEntityPlugin', 'Drupal\rabbit_hole\Annotation\RabbitHoleEntityPlugin');
+ 
+     $this->alterInfo('rabbit_hole_rabbit_hole_entity_plugin_info');
+     $this->setCacheBackend($cache_backend, 'rabbit_hole_rabbit_hole_entity_plugin_plugins');
+diff --git a/modules/rh_commerce/rh_commerce.info.yml b/modules/rh_commerce/rh_commerce.info.yml
+index 87528fd..7d5a8d4 100644
+--- a/modules/rh_commerce/rh_commerce.info.yml
++++ b/modules/rh_commerce/rh_commerce.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for commerce products.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_file/rh_file.info.yml b/modules/rh_file/rh_file.info.yml
+index 75b2c8f..47bb229 100644
+--- a/modules/rh_file/rh_file.info.yml
++++ b/modules/rh_file/rh_file.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for files.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_group/rh_group.info.yml b/modules/rh_group/rh_group.info.yml
+index 610d85f..fbfb028 100644
+--- a/modules/rh_group/rh_group.info.yml
++++ b/modules/rh_group/rh_group.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for Group.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_media/rh_media.info.yml b/modules/rh_media/rh_media.info.yml
+index 7c3306e..af21e44 100644
+--- a/modules/rh_media/rh_media.info.yml
++++ b/modules/rh_media/rh_media.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for media entity.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_node/rh_node.info.yml b/modules/rh_node/rh_node.info.yml
+index 1e82551..def1b1e 100644
+--- a/modules/rh_node/rh_node.info.yml
++++ b/modules/rh_node/rh_node.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for nodes.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_paragraphs_library/rh_paragraphs_library.info.yml b/modules/rh_paragraphs_library/rh_paragraphs_library.info.yml
+index d7c0fd5..30f6f18 100644
+--- a/modules/rh_paragraphs_library/rh_paragraphs_library.info.yml
++++ b/modules/rh_paragraphs_library/rh_paragraphs_library.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for paragraphs library items.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_taxonomy/rh_taxonomy.info.yml b/modules/rh_taxonomy/rh_taxonomy.info.yml
+index a8c3c19..a245460 100644
+--- a/modules/rh_taxonomy/rh_taxonomy.info.yml
++++ b/modules/rh_taxonomy/rh_taxonomy.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for taxonomy.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/modules/rh_user/rh_user.info.yml b/modules/rh_user/rh_user.info.yml
+index 61ad1ce..c2bd373 100644
+--- a/modules/rh_user/rh_user.info.yml
++++ b/modules/rh_user/rh_user.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Adds Rabbit Hole functionality for users.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ dependencies:
+diff --git a/rabbit_hole.info.yml b/rabbit_hole.info.yml
+index 74fdb46..d744dbd 100644
+--- a/rabbit_hole.info.yml
++++ b/rabbit_hole.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Basic functionality that is shared among the different Rabbit Hole modules.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ package: Other
