@@ -176,6 +176,9 @@
             },
             "drupal/consumers": {
                 "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
+            },
+            "drupal/simple_sitemap": {
+                "Issue #3522435: Convert annotation-based plugin (types) to attribute based": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/simple_sitemap--2026-12-22--3522435--commit-1956a5e.patch"
             }
         }
     }
