@@ -151,7 +151,8 @@
                 "Issue #3618362: Align definitions of getSortedDefinitions and getGroupedDefinitions with core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618362--mr-928.patch",
                 "Issue #3618665: webform_submission.exporter injects plugin.manager.archiver, which Drupal 12 removes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618665--mr-929.patch",
                 "Issue #3537358: Support PHP attributes for plugin definitions and convert Webform's own plugins": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3537358--commit-3d55fc36.patch",
-                "Issue #3635342: Stop redeclaring $languageManager in WebformEntityStorage: core 12 types it in ConfigEntityStorage": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3635342--commit-5a93f5f6.patch"
+                "Issue #3635342: Stop redeclaring $languageManager in WebformEntityStorage: core 12 types it in ConfigEntityStorage": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3635342--commit-5a93f5f6.patch",
+                "Issue #3614713: Support CacheableMetadata parameter for entity operations": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3614713--mr-909.patch"
             },
             "drupal/consumers": {
                 "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
