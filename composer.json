@@ -212,6 +212,9 @@
             },
             "drupal/tamper": {
                 "Issue #3620786: Support Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/tamper--2026-12-23--3620786--mr-65.patch"
+            },
+            "drupal/eca_tamper": {
+                "Issue #3582658: Fix the deprecations reported on Drupal 11.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_tamper--2026-12-23--3582658--commit-a92b4c9.patch"
             }
         }
     }
