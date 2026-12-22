@@ -39,7 +39,7 @@
         "drupal/core-recommended": "~12.0.0",
         "drupal/ctools": "~4",
         "drupal/dashboard": "~2",
-        "drupal/default_content": "~2",
+        "drupal/default_content": "2.0.x-dev#70ee5325c7873f757741a07cd75e45cd3e2ef313",
         "drupal/dropzonejs": "~2",
         "drupal/ds": "~3",
         "drupal/easy_email": "~3",
