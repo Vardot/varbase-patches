@@ -190,6 +190,9 @@
             },
             "drupal/field_group": {
                 "Issue #3625558: Fix failing pipeline on 4.x": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/field_group--2026-12-22--3625558--mr-183.patch"
+            },
+            "drupal/eca_metatag": {
+                "Issue #3541626: Drupal 12: execute() of the actions is not compatible with ExecutableInterface": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_metatag--2026-12-22--3541626--mr-4.patch"
             }
         }
     }
