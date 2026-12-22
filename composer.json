@@ -225,6 +225,9 @@
             },
             "drupal/eca_webform": {
                 "Issue #3541639: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_webform--2026-12-23--3541639--execute-signature.patch"
+            },
+            "drupal/eca_vbo": {
+                "Issue #3648987: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_vbo--2026-12-23--3648987--execute-signature.patch"
             }
         }
     }
