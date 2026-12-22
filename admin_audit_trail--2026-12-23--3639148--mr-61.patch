@@ -1,0 +1,60 @@
+diff --git a/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php b/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
+index e84dcd1..ea8fc4d 100644
+--- a/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
++++ b/admin_audit_trail_user/src/Hook/AdminAuditTrailUserHooks.php
+@@ -4,6 +4,7 @@ namespace Drupal\admin_audit_trail_user\Hook;
+ 
+ use Drupal\Core\Hook\Attribute\Hook;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\user\UserInterface;
+ 
+ /**
+  * Hook implementations for admin_audit_trail_user.
+@@ -46,15 +47,18 @@ class AdminAuditTrailUserHooks {
+    * Implements hook_user_update().
+    */
+   #[Hook('user_update')]
+-  public function userUpdate($account) {
++  public function userUpdate(UserInterface $account) {
++    // The magic "original" property is removed in Drupal 12.
++    $original = method_exists($account, 'getOriginal') ? $account->getOriginal() : ($account->original ?? NULL);
++    $original = $original ?? $account;
+     $log = [
+       'type' => 'user',
+       'operation' => 'update',
+       'description' => $this->t('%name (uid %uid)', [
+-        '%name' => $account->original->getDisplayName(),
+-        '%uid' => $account->original->id(),
++        '%name' => $original->getDisplayName(),
++        '%uid' => $original->id(),
+       ]),
+-      'ref_numeric' => $account->original->id(),
++      'ref_numeric' => $original->id(),
+       'ref_char' => $account->getDisplayName(),
+     ];
+     admin_audit_trail_insert($log);
+diff --git a/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php b/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
+index fd85479..77db5b2 100644
+--- a/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
++++ b/admin_audit_trail_user_roles/src/Hook/AdminAuditTrailUserRolesHooks.php
+@@ -5,6 +5,7 @@ namespace Drupal\admin_audit_trail_user_roles\Hook;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Hook\Attribute\Hook;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\user\UserInterface;
+ 
+ /**
+  * Hook implementations for admin_audit_trail_user_roles.
+@@ -39,8 +40,10 @@ class AdminAuditTrailUserRolesHooks {
+    * Implements hook_user_update().
+    */
+   #[Hook('user_update')]
+-  public function userUpdate($account) {
+-    $original_roles = $account->original->getRoles();
++  public function userUpdate(UserInterface $account) {
++    // The magic "original" property is removed in Drupal 12.
++    $original = method_exists($account, 'getOriginal') ? $account->getOriginal() : ($account->original ?? NULL);
++    $original_roles = $original ? $original->getRoles() : $account->getRoles();
+     $current_roles = $account->getRoles();
+     $role_operations = [
+       'role_added' => array_diff($current_roles, $original_roles),
