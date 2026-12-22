@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- ci: Ignore the CVE-2026-15917 advisory in the test project, which made Composer block every Drupal 10.6 core release ([#984](https://github.com/Vardot/varbase-patches/issues/984))
+
 ## [9.1.98] - 2026-12-19
 
 - Change the patches for the Linkit module on Issue #3158783 and Issue #3201405 -- after Linkit 7.1.0 was released: 7.1.0 moved the link dialog code to `src/Hook/LinkitHooks.php`, so `3158783-24.patch` and `3201405-2.patch` no longer apply and stop `composer install`; `linkit--2026-12-19--3158783.patch` and `linkit--2026-12-19--3201405.patch` re-roll them. A site locked to Linkit 7.0.x updates `drupal/linkit` to 7.1.0 together with this release ([#3158783](https://www.drupal.org/i/3158783), [#3201405](https://www.drupal.org/i/3201405), [#922](https://github.com/Vardot/varbase-patches/issues/922))
