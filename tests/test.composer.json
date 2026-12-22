@@ -33,6 +33,7 @@
         "drupal/block_class": "~4",
         "drupal/ckeditor5_premium_features": "~1.8",
         "drupal/coffee": "~2",
+        "drupal/config_split": "~2",
         "drupal/consumers": "~1",
         "drupal/content_lock": "~3",
         "drupal/content_planner": "~1",
