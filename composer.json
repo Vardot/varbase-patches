@@ -209,6 +209,9 @@
             },
             "drupal/entity_usage": {
                 "Issue #3633572: SiteDomains fails with a TypeError when an entity is saved without a request": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/entity_usage--2026-12-22--3633572--mr-264.patch"
+            },
+            "drupal/tamper": {
+                "Issue #3620786: Support Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/tamper--2026-12-23--3620786--mr-65.patch"
             }
         }
     }
