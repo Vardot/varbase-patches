@@ -54,7 +54,8 @@
                 "Issue #3388460: Fatal error on cloning a menu link (D10 site)": "https://www.drupal.org/files/issues/2023-10-17/3388460-7.patch"
             },
             "drupal/rabbit_hole": {
-                "Issue #3419073: Fix Return value must be of type bool fatal error": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/rabbit_hole--2026-07-06--3419073--mr-65.patch"
+                "Issue #3419073: Fix Return value must be of type bool fatal error": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/rabbit_hole--2026-07-06--3419073--mr-65.patch",
+                "Issue #3607208: Automated Drupal 12 compatibility fixes for rabbit_hole 2.0.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/rabbit_hole--2026-12-22--3607208--mr-129.patch"
             },
             "drupal/openapi_jsonapi": {
                 "Issue #3185778: Fix TypeError: Cannot read property 'anyOf' of undefined": "https://www.drupal.org/files/issues/2020-12-21/add_required_keyword_8.x_2.x-3185778-5.patch"
