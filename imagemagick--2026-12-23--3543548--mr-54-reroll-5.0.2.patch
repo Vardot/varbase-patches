@@ -1,0 +1,35 @@
+diff --git a/src/Plugin/ImageToolkit/ImagemagickToolkit.php b/src/Plugin/ImageToolkit/ImagemagickToolkit.php
+index 52388e2..0c27a29 100644
+--- a/src/Plugin/ImageToolkit/ImagemagickToolkit.php
++++ b/src/Plugin/ImageToolkit/ImagemagickToolkit.php
+@@ -11,6 +11,8 @@ use Drupal\Component\Serialization\Yaml;
+ use Drupal\Component\Utility\Html;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\Requirement\RequirementSeverity;
++use Drupal\Core\File\FileExists;
++use Drupal\Core\File\FileSystemInterface;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\ImageToolkit\Attribute\ImageToolkit;
+ use Drupal\Core\ImageToolkit\ImageToolkitBase;
+@@ -99,6 +101,7 @@ class ImagemagickToolkit extends ImageToolkitBase {
+     protected FileMetadataManagerInterface $fileMetadataManager,
+     protected ImagemagickExecManagerInterface $execManager,
+     protected EventDispatcherInterface $eventDispatcher,
++    protected readonly FileSystemInterface $fileSystem,
+   ) {
+     parent::__construct($configuration, $pluginId, $pluginDefinition, $operationManager, $logger, $configFactory);
+     $this->arguments = new ImagemagickExecArguments($this->execManager);
+@@ -698,10 +701,13 @@ class ImagemagickToolkit extends ImageToolkitBase {
+    * {@inheritdoc}
+    */
+   public function save($destination): bool {
++    $originalDestination = $destination;
++    $destination = $this->fileSystem->tempnam($this->fileSystem->getTempDirectory(), 'im_');
+     $this->arguments()->setDestination($destination);
+     if ($ret = $this->convert()) {
+       // Allow modules to alter the destination file.
+       $this->eventDispatcher->dispatch(new ImagemagickExecutionEvent($this->arguments), ImagemagickExecutionEvent::POST_SAVE);
++      $this->fileSystem->move($destination, $originalDestination, FileExists::Replace);
+       // Reset local path to allow saving to other file.
+       $this->arguments()->setDestinationLocalPath('');
+     }
