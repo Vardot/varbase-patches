@@ -1,0 +1,102 @@
+diff --git a/src/Attribute/SitemapGenerator.php b/src/Attribute/SitemapGenerator.php
+new file mode 100644
+index 0000000..deca51f
+--- /dev/null
++++ b/src/Attribute/SitemapGenerator.php
+@@ -0,0 +1,33 @@
++<?php
++
++namespace Drupal\simple_sitemap\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a SitemapGenerator attribute.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class SitemapGenerator extends Plugin {
++
++  /**
++   * Constructs a SitemapGenerator attribute.
++   *
++   * @param string $id
++   *   The generator ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   The human-readable name of the generator.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A short description of the generator.
++   * @param array $settings
++   *   Default generator settings.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly array $settings = [],
++  ) {}
++
++}
+diff --git a/src/Attribute/UrlGenerator.php b/src/Attribute/UrlGenerator.php
+new file mode 100644
+index 0000000..2fa2240
+--- /dev/null
++++ b/src/Attribute/UrlGenerator.php
+@@ -0,0 +1,33 @@
++<?php
++
++namespace Drupal\simple_sitemap\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a UrlGenerator attribute.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class UrlGenerator extends Plugin {
++
++  /**
++   * Constructs a UrlGenerator attribute.
++   *
++   * @param string $id
++   *   The generator ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   The human-readable name of the generator.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A short description of the generator.
++   * @param array $settings
++   *   Default generator settings.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly array $settings = [],
++  ) {}
++
++}
+diff --git a/src/Plugin/simple_sitemap/SitemapGenerator/SitemapGeneratorManager.php b/src/Plugin/simple_sitemap/SitemapGenerator/SitemapGeneratorManager.php
+index c3bfed7..fdc8ff5 100644
+--- a/src/Plugin/simple_sitemap/SitemapGenerator/SitemapGeneratorManager.php
++++ b/src/Plugin/simple_sitemap/SitemapGenerator/SitemapGeneratorManager.php
+@@ -33,6 +33,7 @@ class SitemapGeneratorManager extends DefaultPluginManager {
+       $namespaces,
+       $module_handler,
+       SitemapGeneratorInterface::class,
++      \Drupal\simple_sitemap\Attribute\SitemapGenerator::class,
+       SitemapGenerator::class
+     );
+ 
+diff --git a/src/Plugin/simple_sitemap/UrlGenerator/UrlGeneratorManager.php b/src/Plugin/simple_sitemap/UrlGenerator/UrlGeneratorManager.php
+index 60aa4aa..3fcbe40 100644
+--- a/src/Plugin/simple_sitemap/UrlGenerator/UrlGeneratorManager.php
++++ b/src/Plugin/simple_sitemap/UrlGenerator/UrlGeneratorManager.php
+@@ -33,6 +33,7 @@ class UrlGeneratorManager extends DefaultPluginManager {
+       $namespaces,
+       $module_handler,
+       UrlGeneratorInterface::class,
++      \Drupal\simple_sitemap\Attribute\UrlGenerator::class,
+       UrlGenerator::class
+     );
+ 
