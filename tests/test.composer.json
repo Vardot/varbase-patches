@@ -33,6 +33,7 @@
         "drupal/block_class": "~4",
         "drupal/ckeditor5_premium_features": "~1.8",
         "drupal/coffee": "~2",
+        "drupal/consumers": "~1",
         "drupal/content_planner": "~1",
         "drupal/core-composer-scaffold": "~12.0.0",
         "drupal/core-recommended": "~12.0.0",
