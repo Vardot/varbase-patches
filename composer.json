@@ -76,10 +76,6 @@
                 "Issue #3158783: Links around media images break when edited, using Linkit and CKeditor": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/linkit--2026-12-19--3158783.patch",
                 "Issue #3201405: Edit internal link and remove the URL breaks layout builder": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/linkit--2026-12-19--3201405.patch"
             },
-            "drupal/lb_ux": {
-                "Issue #3173730: Remove the change of default for auto-submit controller on the existing route to have a better behavior when adding a new section": "https://www.drupal.org/files/issues/2020-09-29/3173730-2.patch",
-                "Issue #3150012: Fix RuntimeException: Callable LayoutBuilderAccessCheck::access requires a value for the $section_storage argument": "https://www.drupal.org/files/issues/2020-10-11/3150012-12_0.patch"
-            },
             "drupal/layout_library": {
                 "Issue #3075067: Duplicate entry for key 'block_content_field__uuid__value'": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_library--2026-01-21--3075067--mr-1.patch",
                 "Issue #3273160: Support inline blocks in layout": "https://www.drupal.org/files/issues/2022-12-14/3273160-9.patch"
