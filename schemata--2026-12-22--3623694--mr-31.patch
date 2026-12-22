@@ -1,0 +1,210 @@
+diff --git a/schemata_json_schema/src/Attribute/TypeMapper.php b/schemata_json_schema/src/Attribute/TypeMapper.php
+new file mode 100644
+index 0000000..52ca141
+--- /dev/null
++++ b/schemata_json_schema/src/Attribute/TypeMapper.php
+@@ -0,0 +1,19 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\schemata_json_schema\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++
++/**
++ * Defines a JSON Schema Type Mapper attribute object.
++ *
++ * Plugin Namespace: Plugin\schemata_json_schema\type_mapper.
++ *
++ * @ingroup third_party
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class TypeMapper extends Plugin {
++
++}
+diff --git a/schemata_json_schema/src/Plugin/Type/TypeMapperPluginManager.php b/schemata_json_schema/src/Plugin/Type/TypeMapperPluginManager.php
+index 8de3c55..c5c8e18 100644
+--- a/schemata_json_schema/src/Plugin/Type/TypeMapperPluginManager.php
++++ b/schemata_json_schema/src/Plugin/Type/TypeMapperPluginManager.php
+@@ -6,7 +6,8 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Component\Plugin\FallbackPluginManagerInterface;
+-use Drupal\schemata_json_schema\Annotation\TypeMapper;
++use Drupal\schemata_json_schema\Annotation\TypeMapper as TypeMapperAnnotation;
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper\TypeMapperInterface;
+ 
+ /**
+@@ -38,7 +39,7 @@ class TypeMapperPluginManager extends DefaultPluginManager implements FallbackPl
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/schemata_json_schema/type_mapper', $namespaces, $module_handler, TypeMapperInterface::class, TypeMapper::class);
++    parent::__construct('Plugin/schemata_json_schema/type_mapper', $namespaces, $module_handler, TypeMapperInterface::class, TypeMapper::class, TypeMapperAnnotation::class);
+     $this->alterInfo('json_schema_type_mapper');
+     $this->setCacheBackend($cache_backend, 'json_schema_type_mapper_plugins');
+   }
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/DateTime8601TypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/DateTime8601TypeMapper.php
+index 3ab53ea..10d6b76 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/DateTime8601TypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/DateTime8601TypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * Converts Data Definition properties of the datetime_iso8601 to JSON Schema.
+- *
+- * @TypeMapper(
+- *  id = "datetime_iso8601"
+- * )
+  */
++#[TypeMapper(
++  id: "datetime_iso8601",
++)]
+ class DateTime8601TypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EmailTypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EmailTypeMapper.php
+index 1cf8f46..8f1cc43 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EmailTypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EmailTypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * Converts Data Definition properties of the email to JSON Schema.
+- *
+- * @TypeMapper(
+- *  id = "email"
+- * )
+  */
++#[TypeMapper(
++  id: "email",
++)]
+ class EmailTypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EntityReferenceTypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EntityReferenceTypeMapper.php
+index 0ffd8e9..1723cf3 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EntityReferenceTypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/EntityReferenceTypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * Converts Data Definition properties of entity_reference type to JSON Schema.
+- *
+- * @TypeMapper(
+- *  id = "entity_reference"
+- * )
+  */
++#[TypeMapper(
++  id: "entity_reference",
++)]
+ class EntityReferenceTypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FallbackTypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FallbackTypeMapper.php
+index 9676e55..9203c1b 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FallbackTypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FallbackTypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * The fallback type mapper, explicitly called if none other is applicable.
+- *
+- * @TypeMapper(
+- *  id = "fallback"
+- * )
+  */
++#[TypeMapper(
++  id: "fallback",
++)]
+ class FallbackTypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FilterFormatTypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FilterFormatTypeMapper.php
+index 8c10900..22b7391 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FilterFormatTypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/FilterFormatTypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * Converts Data Definition properties of filter_format type to JSON Schema.
+- *
+- * @TypeMapper(
+- *  id = "filter_format"
+- * )
+  */
++#[TypeMapper(
++  id: "filter_format",
++)]
+ class FilterFormatTypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/TimestampTypeMapper.php b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/TimestampTypeMapper.php
+index 9dd5724..b0391c9 100644
+--- a/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/TimestampTypeMapper.php
++++ b/schemata_json_schema/src/Plugin/schemata_json_schema/type_mapper/TimestampTypeMapper.php
+@@ -2,15 +2,15 @@
+ 
+ namespace Drupal\schemata_json_schema\Plugin\schemata_json_schema\type_mapper;
+ 
++use Drupal\schemata_json_schema\Attribute\TypeMapper;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ 
+ /**
+  * Converts Data Definition properties of timestamp type to JSON Schema.
+- *
+- * @TypeMapper(
+- *  id = "timestamp"
+- * )
+  */
++#[TypeMapper(
++  id: "timestamp",
++)]
+ class TimestampTypeMapper extends TypeMapperBase {
+ 
+   /**
+diff --git a/schemata.info.yml b/schemata.info.yml
+index 75084fc..046e870 100644
+--- a/schemata.info.yml
++++ b/schemata.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Provide schema definitions of Drupal entities for type validation, code generation, and documentation.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ package: Web services
+diff --git a/schemata_json_schema/schemata_json_schema.info.yml b/schemata_json_schema/schemata_json_schema.info.yml
+index 053f120..6a29319 100644
+--- a/schemata_json_schema/schemata_json_schema.info.yml
++++ b/schemata_json_schema/schemata_json_schema.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Provides a data models for entity types and bundles in JSON schema format.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ package: Web services
