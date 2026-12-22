@@ -1,0 +1,25 @@
+diff --git a/src/ConsumerListBuilder.php b/src/ConsumerListBuilder.php
+--- a/src/ConsumerListBuilder.php
++++ b/src/ConsumerListBuilder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\consumers;
+ 
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Entity\EntityListBuilder;
+ 
+@@ -58,8 +59,11 @@ class ConsumerListBuilder extends EntityListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  public function getOperations(EntityInterface $entity) {
+-    $operations = parent::getOperations($entity);
++  public function getOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL) {
++    $cacheability ??= new CacheableMetadata();
++    $operations = parent::getOperations($entity, $cacheability);
++    // The make-default operation depends on the is_default value.
++    $cacheability->addCacheableDependency($entity);
+     if (
+       $entity->access('update') &&
+       $entity->hasLinkTemplate('make-default-form') &&
