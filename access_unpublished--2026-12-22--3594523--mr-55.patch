@@ -1,0 +1,26 @@
+diff --git a/src/EventSubscriber/AddHttpHeaders.php b/src/EventSubscriber/AddHttpHeaders.php
+index 9b7fe50..27e8ec9 100644
+--- a/src/EventSubscriber/AddHttpHeaders.php
++++ b/src/EventSubscriber/AddHttpHeaders.php
+@@ -65,7 +65,7 @@ class AddHttpHeaders implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[KernelEvents::RESPONSE][] = ['onResponse'];
+     return $events;
+   }
+diff --git a/src/TokenGetter.php b/src/TokenGetter.php
+index 8171231..a994008 100644
+--- a/src/TokenGetter.php
++++ b/src/TokenGetter.php
+@@ -76,7 +76,7 @@ class TokenGetter implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[KernelEvents::REQUEST][] = ['setTokenFromRequest', 50];
+     return $events;
+   }
