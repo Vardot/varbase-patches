@@ -173,6 +173,9 @@
             },
             "drupal/edit_media_modal": {
                 "Issue #3597533: Automated Drupal 12 compatibility fixes for edit_media_modal 2.1.0": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/edit_media_modal--2026-12-22--3597533--mr-11.patch"
+            },
+            "drupal/openapi_ui": {
+                "Issue #3601704: Automated Drupal 12 compatibility fixes for openapi_ui 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/openapi_ui--2026-12-22--3601704--mr-8.patch"
             }
         }
     }
