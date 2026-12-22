@@ -1,0 +1,26 @@
+diff --git a/src/EventSubscribers/ResponseSubscriber.php b/src/EventSubscribers/ResponseSubscriber.php
+index 8443776..8813f7e 100644
+--- a/src/EventSubscribers/ResponseSubscriber.php
++++ b/src/EventSubscribers/ResponseSubscriber.php
+@@ -36,7 +36,7 @@ class ResponseSubscriber implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     return [KernelEvents::RESPONSE => [['onResponse']]];
+   }
+ 
+diff --git a/src/ResponseSubscriber.php b/src/ResponseSubscriber.php
+index cf13dad..96b97e2 100644
+--- a/src/ResponseSubscriber.php
++++ b/src/ResponseSubscriber.php
+@@ -36,7 +36,7 @@ class ResponseSubscriber implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     return [KernelEvents::RESPONSE => [['onResponse']]];
+   }
+ 
