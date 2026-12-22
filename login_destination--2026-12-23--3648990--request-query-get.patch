@@ -1,0 +1,22 @@
+diff --git a/src/LoginDestinationManager.php b/src/LoginDestinationManager.php
+index 2ec890e..7c9b0a1 100644
+--- a/src/LoginDestinationManager.php
++++ b/src/LoginDestinationManager.php
+@@ -195,7 +195,7 @@ class LoginDestinationManager implements LoginDestinationManagerInterface {
+     // Check if rules refers to the current page.
+     if ($destination->isDestinationCurrent()) {
+       $request = $this->requestStack->getCurrentRequest();
+-      $query = $request->get('current');
++      $query = $request->query->get('current');
+       $path_destination = !empty($query) ? $query : '';
+     }
+     else {
+@@ -213,7 +213,7 @@ class LoginDestinationManager implements LoginDestinationManagerInterface {
+    *   Returns the current path.
+    */
+   protected function getCurrentPath() {
+-    $current = $this->requestStack->getCurrentRequest()->get('current', '');
++    $current = $this->requestStack->getCurrentRequest()->query->get('current', '');
+     if (empty($current)) {
+       $current = $this->currentPath->getPath();
+     }
