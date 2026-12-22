@@ -1,0 +1,94 @@
+diff --git a/src/AccessTokenListBuilder.php b/src/AccessTokenListBuilder.php
+index 7428d38..6fdfd35 100644
+--- a/src/AccessTokenListBuilder.php
++++ b/src/AccessTokenListBuilder.php
+@@ -3,6 +3,7 @@
+ namespace Drupal\access_unpublished;
+ 
+ use Drupal\Component\Utility\Html;
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Datetime\DateFormatterInterface;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Entity\EntityListBuilder;
+@@ -146,18 +147,24 @@ class AccessTokenListBuilder extends EntityListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  protected function getDefaultOperations(EntityInterface $token) {
++  protected function getDefaultOperations(EntityInterface $token, ?CacheableMetadata $cacheability = NULL) {
+     /** @var \Drupal\access_unpublished\AccessTokenInterface $token */
+ 
+-    $operations = parent::getDefaultOperations($token);
+-    if ($token->access('delete') && $token->hasLinkTemplate('delete')) {
++    // Core only passes $cacheability since Drupal 11.3.
++    $cacheability ??= new CacheableMetadata();
++    $operations = parent::getDefaultOperations($token, $cacheability);
++    $delete_access = $token->access('delete', return_as_object: TRUE);
++    $cacheability->addCacheableDependency($delete_access);
++    if ($delete_access->isAllowed() && $token->hasLinkTemplate('delete')) {
+       $operations['delete'] = [
+         'title' => $this->t('Delete'),
+         'url' => $this->ensureDestination($token->toUrl('delete')),
+         'weight' => 100,
+       ];
+     }
+-    if ($token->access('renew') && $token->isExpired()) {
++    $renew_access = $token->access('renew', return_as_object: TRUE);
++    $cacheability->addCacheableDependency($renew_access);
++    if ($renew_access->isAllowed() && $token->isExpired()) {
+       $operations['renew'] = [
+         'title' => $this->t('Renew'),
+         'url' => $this->ensureDestination($token->toUrl('renew')),
+diff --git a/src/EntityFormAccessTokenListBuilder.php b/src/EntityFormAccessTokenListBuilder.php
+index d02bd08..4587643 100644
+--- a/src/EntityFormAccessTokenListBuilder.php
++++ b/src/EntityFormAccessTokenListBuilder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\access_unpublished;
+ 
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Url;
+ 
+@@ -59,10 +60,12 @@ class EntityFormAccessTokenListBuilder extends AccessTokenListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  protected function getDefaultOperations(EntityInterface $token) {
++  protected function getDefaultOperations(EntityInterface $token, ?CacheableMetadata $cacheability = NULL) {
+     /** @var \Drupal\access_unpublished\AccessTokenInterface $token */
+ 
+-    $operations = parent::getDefaultOperations($token);
++    // Core only passes $cacheability since Drupal 11.3.
++    $cacheability ??= new CacheableMetadata();
++    $operations = parent::getDefaultOperations($token, $cacheability);
+     if (isset($operations['copy'])) {
+       $url = $this->accessTokenManager->getAccessTokenUrl($token, $this->contentEntity->language());
+       $operations['copy'] = [
+diff --git a/src/EventSubscriber/AddHttpHeaders.php b/src/EventSubscriber/AddHttpHeaders.php
+index 9b7fe50..27e8ec9 100644
+--- a/src/EventSubscriber/AddHttpHeaders.php
++++ b/src/EventSubscriber/AddHttpHeaders.php
+@@ -65,7 +65,7 @@ class AddHttpHeaders implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[KernelEvents::RESPONSE][] = ['onResponse'];
+     return $events;
+   }
+diff --git a/src/TokenGetter.php b/src/TokenGetter.php
+index 8171231..a994008 100644
+--- a/src/TokenGetter.php
++++ b/src/TokenGetter.php
+@@ -76,7 +76,7 @@ class TokenGetter implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[KernelEvents::REQUEST][] = ['setTokenFromRequest', 50];
+     return $events;
+   }
