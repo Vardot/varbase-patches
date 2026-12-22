@@ -1,0 +1,79 @@
+diff --git a/src/Attribute/FieldGroupFormatter.php b/src/Attribute/FieldGroupFormatter.php
+new file mode 100644
+index 0000000..3f7fab0
+--- /dev/null
++++ b/src/Attribute/FieldGroupFormatter.php
+@@ -0,0 +1,53 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\field_group\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a FieldGroupFormatter attribute for plugin discovery.
++ *
++ * Formatters handle the display of fieldgroups.
++ *
++ * Additional keys for formatters can be defined in
++ * hook_field_group_formatter_info_alter().
++ *
++ * @see \Drupal\field_group\Annotation\FieldGroupFormatter
++ * @see \Drupal\field_group\FieldGroupFormatterPluginManager
++ * @see \Drupal\field_group\FieldGroupFormatterInterface
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FieldGroupFormatter extends Plugin {
++
++  /**
++   * Constructs a FieldGroupFormatter attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the formatter type.
++   * @param string[] $supported_contexts
++   *   An array of contexts the formatter supports (form / view).
++   * @param array $format_types
++   *   The different format types available for this formatter.
++   * @param int|null $weight
++   *   An integer to determine the weight of this formatter relative to other
++   *   formatters in the Field UI when selecting a formatter for a given group.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly array $supported_contexts = [],
++    public readonly array $format_types = [],
++    public readonly ?int $weight = NULL,
++    ?string $deriver = NULL,
++  ) {
++    parent::__construct($id, $deriver);
++  }
++
++}
+diff --git a/src/FieldGroupFormatterPluginManager.php b/src/FieldGroupFormatterPluginManager.php
+index dce3d57..ea0a729 100644
+--- a/src/FieldGroupFormatterPluginManager.php
++++ b/src/FieldGroupFormatterPluginManager.php
+@@ -7,6 +7,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\field_group\Attribute\FieldGroupFormatter as FieldGroupFormatterAttribute;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+@@ -45,6 +46,7 @@ class FieldGroupFormatterPluginManager extends DefaultPluginManager {
+       $namespaces,
+       $module_handler,
+       FieldGroupFormatterInterface::class,
++      FieldGroupFormatterAttribute::class,
+       'Drupal\field_group\Annotation\FieldGroupFormatter'
+     );
+ 
