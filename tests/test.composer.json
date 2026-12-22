@@ -55,6 +55,7 @@
         "drupal/google_analytics": "~4",
         "drupal/inline_entity_form": "~3",
         "drupal/jsonapi_extras": "~3",
+        "drupal/layout_builder_blocks": "~1",
         "drupal/layout_builder_component_attributes": "~2",
         "drupal/layout_builder_perms": "~2",
         "drupal/layout_library": "~1",
