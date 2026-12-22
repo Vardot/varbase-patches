@@ -1,0 +1,161 @@
+diff --git a/modules/canvas_ai/src/Hook/CanvasAiHooks.php b/modules/canvas_ai/src/Hook/CanvasAiHooks.php
+index 57cf89559bfc5bd9d5042b91a781ff2be779acfc..002606b3d46b5d29b6a19931c79e1b6e1eb3d7a8 100644
+--- a/modules/canvas_ai/src/Hook/CanvasAiHooks.php
++++ b/modules/canvas_ai/src/Hook/CanvasAiHooks.php
+@@ -10,6 +10,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Config\Entity\ConfigEntityInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\Plugin\Context\ContextDefinitionInterface;
+ use Drupal\Core\Render\BubbleableMetadata;
+ use Drupal\Core\Session\AccountInterface;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+@@ -155,6 +156,39 @@ class CanvasAiHooks {
+     return $replacements;
+   }
+ 
++  /**
++   * Implements hook_ai_function_call_info_alter().
++   *
++   * Adds the `ComplexToolItems` constraint to the list contexts of Canvas AI
++   * tools that define `COMPLEX_TOOL_ITEMS`. Drupal 12 accepts constraint
++   * options only as named arrays, and its ContextDefinition constructor checks
++   * them while plugin discovery reads the #[FunctionCall] attribute. Released
++   * versions of the AI module before ai!2201 accept only the class name on its
++   * own. So the option is not in the attribute, and this adds it as
++   * `['value' => …]` when the AI module supports that or on Drupal 12, and as
++   * the class name otherwise. Drupal 11.4 and later also log a deprecation for
++   * the class name on its own.
++   *
++   * @see \Drupal\canvas_ai\Plugin\AiFunctionCall\EditComponents::COMPLEX_TOOL_ITEMS
++   * @see \Drupal\canvas_ai\Plugin\AiFunctionCall\PlaceComponents::COMPLEX_TOOL_ITEMS
++   * @see https://git.drupalcode.org/project/ai/-/merge_requests/2201
++   */
++  #[Hook('ai_function_call_info_alter')]
++  public function aiFunctionCallInfoAlter(array &$definitions): void {
++    // ai!2201 added this enum, together with support for the named array.
++    $named_array = (int) \Drupal::VERSION >= 12 || enum_exists('Drupal\ai\Plugin\Validation\Constraint\ConstraintValue');
++    foreach ($definitions as $definition) {
++      if (($definition['provider'] ?? NULL) !== 'canvas_ai' || !\defined($definition['class'] . '::COMPLEX_TOOL_ITEMS')) {
++        continue;
++      }
++      foreach (\constant($definition['class'] . '::COMPLEX_TOOL_ITEMS') as $context_name => $item_class) {
++        $context_definition = $definition['context_definitions'][$context_name];
++        \assert($context_definition instanceof ContextDefinitionInterface);
++        $context_definition->addConstraint('ComplexToolItems', $named_array ? ['value' => $item_class] : $item_class);
++      }
++    }
++  }
++
+   /**
+    * Implements hook_js_settings_alter().
+    */
+diff --git a/modules/canvas_ai/src/Plugin/AiFunctionCall/EditComponents.php b/modules/canvas_ai/src/Plugin/AiFunctionCall/EditComponents.php
+index d5f1539bcb07e704abd60a24b0f4f6dc8d9d2639..5f77136d21f7584e64f78e9ccff803fdeb04e98f 100644
+--- a/modules/canvas_ai/src/Plugin/AiFunctionCall/EditComponents.php
++++ b/modules/canvas_ai/src/Plugin/AiFunctionCall/EditComponents.php
+@@ -43,14 +43,26 @@ use Symfony\Component\Yaml\Yaml;
+       label: new TranslatableMarkup("Component edits"),
+       description: new TranslatableMarkup("A list of component edits, one entry per component to update."),
+       required: TRUE,
+-      constraints: [
+-        'ComplexToolItems' => ComponentEdit::class,
+-      ],
++      // CanvasAiHooks::aiFunctionCallInfoAlter() adds the ComplexToolItems
++      // constraint, see self::COMPLEX_TOOL_ITEMS.
+     ),
+   ],
+ )]
+ final class EditComponents extends FunctionCallBase implements ExecutableFunctionCallInterface, AiAgentContextInterface, BuilderResponseFunctionCallInterface {
+ 
++  /**
++   * The item class of each list context, for the ComplexToolItems constraint.
++   *
++   * The constraint option can't be in the #[FunctionCall] attribute: Drupal 12
++   * accepts only named arrays there, and AI module versions before ai!2201
++   * accept only the class name on its own.
++   *
++   * @see \Drupal\canvas_ai\Hook\CanvasAiHooks::aiFunctionCallInfoAlter()
++   */
++  public const array COMPLEX_TOOL_ITEMS = [
++    'component_edits' => ComponentEdit::class,
++  ];
++
+   /**
+    * The first line of a successful result; the rest is appended to it.
+    *
+diff --git a/modules/canvas_ai/src/Plugin/AiFunctionCall/PlaceComponents.php b/modules/canvas_ai/src/Plugin/AiFunctionCall/PlaceComponents.php
+index d86f2cb8de082fa78142a3f2a989e19ddfb37780..61d457e9ab390be30e26ca2cf92c934225add0e7 100644
+--- a/modules/canvas_ai/src/Plugin/AiFunctionCall/PlaceComponents.php
++++ b/modules/canvas_ai/src/Plugin/AiFunctionCall/PlaceComponents.php
+@@ -43,14 +43,26 @@ use Symfony\Component\Yaml\Yaml;
+       label: new TranslatableMarkup("Placement operations"),
+       description: new TranslatableMarkup("The placements to apply, one entry per target position."),
+       required: TRUE,
+-      constraints: [
+-        'ComplexToolItems' => PlacementOperation::class,
+-      ],
++      // CanvasAiHooks::aiFunctionCallInfoAlter() adds the ComplexToolItems
++      // constraint, see self::COMPLEX_TOOL_ITEMS.
+     ),
+   ],
+ )]
+ final class PlaceComponents extends FunctionCallBase implements ExecutableFunctionCallInterface, AiAgentContextInterface, BuilderResponseFunctionCallInterface {
+ 
++  /**
++   * The item class of each list context, for the ComplexToolItems constraint.
++   *
++   * The constraint option can't be in the #[FunctionCall] attribute: Drupal 12
++   * accepts only named arrays there, and AI module versions before ai!2201
++   * accept only the class name on its own.
++   *
++   * @see \Drupal\canvas_ai\Hook\CanvasAiHooks::aiFunctionCallInfoAlter()
++   */
++  public const array COMPLEX_TOOL_ITEMS = [
++    'operations' => PlacementOperation::class,
++  ];
++
+   /**
+    * The first line of a successful result; the rest is appended to it.
+    *
+diff --git a/modules/canvas_ai/tests/src/Kernel/Plugin/AiFunctionCall/EditComponentsTest.php b/modules/canvas_ai/tests/src/Kernel/Plugin/AiFunctionCall/EditComponentsTest.php
+index 6bbab117d697311e84e81de4634aaa57aae8dc01..667ec29426f109579a0a4cf4aacc45ae57c426a4 100644
+--- a/modules/canvas_ai/tests/src/Kernel/Plugin/AiFunctionCall/EditComponentsTest.php
++++ b/modules/canvas_ai/tests/src/Kernel/Plugin/AiFunctionCall/EditComponentsTest.php
+@@ -9,7 +9,9 @@ use Drupal\canvas\ComponentSource\ComponentSourceManager;
+ use Drupal\canvas\Entity\Page;
+ use Drupal\canvas_ai\CanvasAiPermissions;
+ use Drupal\canvas_ai\CanvasAiTempStore;
++use Drupal\canvas_ai\Plugin\AiFunctionCall\ComponentEdit;
+ use Drupal\canvas_ai\Plugin\AiFunctionCall\EditComponents;
++use Drupal\canvas_ai\Plugin\AiFunctionCall\PlacementOperation;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Session\AccountInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
+@@ -140,6 +142,26 @@ final class EditComponentsTest extends CanvasKernelTestBase {
+     $this->assertGreaterThan(0, $tool->validateContexts()->count());
+   }
+ 
++  /**
++   * Tests the ComplexToolItems constraint option of the edit and place tools.
++   *
++   * @see \Drupal\canvas_ai\Hook\CanvasAiHooks::aiFunctionCallInfoAlter()
++   */
++  public function testComplexToolItemsConstraintOption(): void {
++    $expected = [
++      'canvas_ai:edit_components' => ['component_edits', ComponentEdit::class],
++      'canvas_ai:place_components' => ['operations', PlacementOperation::class],
++    ];
++    $named_array = (int) \Drupal::VERSION >= 12 || enum_exists('Drupal\ai\Plugin\Validation\Constraint\ConstraintValue');
++    foreach ($expected as $plugin_id => [$context_name, $item_class]) {
++      $context_definition = $this->functionCallManager->getDefinition($plugin_id)['context_definitions'][$context_name];
++      $this->assertSame(
++        $named_array ? ['value' => $item_class] : $item_class,
++        $context_definition->getConstraints()['ComplexToolItems'],
++      );
++    }
++  }
++
+   /**
+    * Tests edit records with a malformed shape, checked before any component lookup.
+    */
