@@ -81,7 +81,8 @@
                 "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },
             "drupal/panels": {
-                "Fix PHP 8.4 implicit-nullable deprecations in Panels IPE forms": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/panels--2026-07-05--php-8.4-implicit-nullable.patch"
+                "Fix PHP 8.4 implicit-nullable deprecations in Panels IPE forms": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/panels--2026-07-05--php-8.4-implicit-nullable.patch",
+                "Issue #3601808: Automated Drupal 12 compatibility fixes for panels 4.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/panels--2026-12-22--3601808--mr-43.patch"
             },
             "drupal/node_edit_protection": {
                 "Issue #3455823: Fix the warning issue that occurs when pressing the save submit button in the Gin Admin theme": "https://www.drupal.org/files/issues/2024-07-03/3455823-13-warning-popup-node-add-and-edit-save.patch"
