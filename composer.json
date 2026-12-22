@@ -215,6 +215,9 @@
             },
             "drupal/eca_tamper": {
                 "Issue #3582658: Fix the deprecations reported on Drupal 11.5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_tamper--2026-12-23--3582658--commit-a92b4c9.patch"
+            },
+            "drupal/content_lock": {
+                "Issue #3596668: Automated Drupal 12 compatibility fixes for content_lock 3.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/content_lock--2026-12-23--3596668--breaklock-execute-signature.patch"
             }
         }
     }
