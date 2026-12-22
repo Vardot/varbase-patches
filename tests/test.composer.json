@@ -44,7 +44,7 @@
         "drupal/default_content": "2.0.x-dev#70ee5325c7873f757741a07cd75e45cd3e2ef313",
         "drupal/dropzonejs": "~2",
         "drupal/ds": "~3",
-        "drupal/easy_email": "~3",
+        "drupal/easy_email": "~4",
         "drupal/eca_helper": "~3",
         "drupal/eca_metatag": "~2",
         "drupal/eca_vbo": "~2",
