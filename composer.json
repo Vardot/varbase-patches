@@ -79,7 +79,7 @@
             "drupal/layout_builder_perms": {
                 "Issue #3502237: Fix type error in layout builder perms access manager logger channel factory with LoggerChannelFactoryInterface ": "https://www.drupal.org/files/issues/2025-01-25/layout_builder_perms--2025-01-25--3502237--mr-25.patch",
                 "fix: #3562020 PHP 8.4 implicit nullable parameters across Layout Builder Advanced Permissions": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_perms--2025-12-08--3562020--mr-28.patch",
-                "Issue #3599564: Automated Drupal 12 compatibility fixes for layout_builder_perms 2.2.1": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_perms--2026-12-23--3599564--mr-31.patch"
+                "Issue #3599564: Automated Drupal 12 compatibility fixes for layout_builder_perms 2.2.1": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/layout_builder_perms--2026-12-23--3599564--mr-31--commit-8902716.patch"
             },
             "drupal/node_edit_protection": {
                 "Issue #3455823: Fix the warning issue that occurs when pressing the save submit button in the Gin Admin theme": "https://www.drupal.org/files/issues/2024-07-03/3455823-13-warning-popup-node-add-and-edit-save.patch"
