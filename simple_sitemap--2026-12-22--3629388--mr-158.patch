@@ -1,0 +1,42 @@
+diff --git a/src/SimpleSitemapListBuilder.php b/src/SimpleSitemapListBuilder.php
+index 7d3c660..3d86067 100644
+--- a/src/SimpleSitemapListBuilder.php
++++ b/src/SimpleSitemapListBuilder.php
+@@ -77,16 +77,6 @@ class SimpleSitemapListBuilder extends DraggableListBuilder {
+     return $row + parent::buildRow($entity);
+   }
+ 
+-  /**
+-   * {@inheritdoc}
+-   */
+-  public function getDefaultOperations(EntityInterface $entity): array {
+-    return [
+-      ['title' => $this->t('Edit'), 'url' => $entity->toUrl('edit-form')],
+-      ['title' => $this->t('Delete'), 'url' => $entity->toUrl('delete-form')],
+-    ];
+-  }
+-
+   /**
+    * {@inheritdoc}
+    */
+diff --git a/src/SimpleSitemapTypeListBuilder.php b/src/SimpleSitemapTypeListBuilder.php
+index f0da33c..ef95fae 100644
+--- a/src/SimpleSitemapTypeListBuilder.php
++++ b/src/SimpleSitemapTypeListBuilder.php
+@@ -41,16 +41,6 @@ class SimpleSitemapTypeListBuilder extends ConfigEntityListBuilder {
+     return $row + parent::buildRow($entity);
+   }
+ 
+-  /**
+-   * {@inheritdoc}
+-   */
+-  public function getDefaultOperations(EntityInterface $entity): array {
+-    return [
+-      ['title' => $this->t('Edit'), 'url' => $entity->toUrl('edit-form')],
+-      ['title' => $this->t('Delete'), 'url' => $entity->toUrl('delete-form')],
+-    ];
+-  }
+-
+   /**
+    * {@inheritdoc}
+    */
