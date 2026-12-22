@@ -1,0 +1,478 @@
+diff --git a/src/Attribute/WebformElement.php b/src/Attribute/WebformElement.php
+new file mode 100644
+index 000000000..35784c3d4
+--- /dev/null
++++ b/src/Attribute/WebformElement.php
+@@ -0,0 +1,88 @@
++<?php
++
++namespace Drupal\webform\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a webform element attribute object.
++ *
++ * Plugin Namespace: Plugin\WebformElement.
++ *
++ * For a working example, see
++ * \Drupal\webform\Plugin\WebformElement\Email
++ *
++ * @see hook_webform_element_info_alter()
++ * @see \Drupal\webform\Plugin\WebformElementInterface
++ * @see \Drupal\webform\Plugin\WebformElementBase
++ * @see \Drupal\webform\Plugin\WebformElementManager
++ * @see \Drupal\webform\Plugin\WebformElementManagerInterface
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class WebformElement extends Plugin {
++
++  /**
++   * Constructs a new WebformElement instance.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the webform element.
++   * @param string|null $api
++   *   URL to the element's API documentation.
++   * @param array|null $dependencies
++   *   The element's module dependencies.
++   * @param string $default_key
++   *   The default key used for new webform element.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $category
++   *   The category in the admin UI where the webform will be listed.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A brief description of the webform element. This will be shown when
++   *   adding or configuring this webform element.
++   * @param bool $hidden
++   *   Flag that defines hidden element.
++   * @param bool $multiline
++   *   Flag that defines multiline element.
++   * @param bool $composite
++   *   Flag that defines composite element.
++   * @param bool $states_wrapper
++   *   Flag that defines if #states wrapper should applied be to the element.
++   * @param bool $deprecated
++   *   Flag that indicates the element has been deprecated.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $deprecated_message
++   *   Deprecated message.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   *
++   * @see webform_webform_element_info_alter()
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?string $api = NULL,
++    protected ?array $dependencies = [],
++    public readonly string $default_key = '',
++    public readonly ?TranslatableMarkup $category = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly bool $hidden = FALSE,
++    public readonly bool $multiline = FALSE,
++    public readonly bool $composite = FALSE,
++    public readonly bool $states_wrapper = FALSE,
++    public readonly bool $deprecated = FALSE,
++    public readonly ?TranslatableMarkup $deprecated_message = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++  /**
++   * {@inheritdoc}
++   */
++  public function setDependencies(?array $dependencies): void {
++    // Drupal 11.3 and later set the providers of the plugin's parent classes,
++    // interfaces and traits here. Plugin discovery checks those itself, so
++    // keep the module dependencies that the plugin declares.
++    // @see \Drupal\Component\Plugin\Discovery\AttributeClassDiscovery::parseClass()
++  }
++
++}
+diff --git a/src/Attribute/WebformExporter.php b/src/Attribute/WebformExporter.php
+new file mode 100644
+index 000000000..ae7cfb24c
+--- /dev/null
++++ b/src/Attribute/WebformExporter.php
+@@ -0,0 +1,57 @@
++<?php
++
++namespace Drupal\webform\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a results exporter attribute object.
++ *
++ * Plugin Namespace: Plugin\WebformExporter.
++ *
++ * For a working example, see
++ * \Drupal\webform\Plugin\WebformExporter\DelimitedText/WebformExporter
++ *
++ * @see hook_webform_exporter_info_alter()
++ * @see \Drupal\webform\Plugin\WebformExporterInterface
++ * @see \Drupal\webform\Plugin\WebformExporterBase
++ * @see \Drupal\webform\Plugin\WebformExporterManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class WebformExporter extends Plugin {
++
++  /**
++   * Constructs a new WebformExporter instance.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the results exporter.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $category
++   *   The category in the admin UI where the block will be listed.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A brief description of the results exporter. This will be shown when
++   *   adding or configuring this results exporter.
++   * @param bool $archive
++   *   Generates zipped archive.
++   * @param bool $files
++   *   Download uploaded files (in a zipped archive).
++   * @param bool $options
++   *   Using export options.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?TranslatableMarkup $category = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly bool $archive = FALSE,
++    public readonly bool $files = TRUE,
++    public readonly bool $options = TRUE,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/WebformHandler.php b/src/Attribute/WebformHandler.php
+new file mode 100644
+index 000000000..4998a8559
+--- /dev/null
++++ b/src/Attribute/WebformHandler.php
+@@ -0,0 +1,73 @@
++<?php
++
++namespace Drupal\webform\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\webform\Plugin\WebformHandlerInterface;
++
++/**
++ * Defines a webform handler attribute object.
++ *
++ * Plugin Namespace: Plugin\WebformHandler.
++ *
++ * For a working example, see
++ * \Drupal\webform\Plugin\WebformHandler\EmailWebformHandler
++ *
++ * @see hook_webform_handler_info_alter()
++ * @see \Drupal\webform\Plugin\WebformHandlerInterface
++ * @see \Drupal\webform\Plugin\WebformHandlerBase
++ * @see \Drupal\webform\Plugin\WebformHandlerManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class WebformHandler extends Plugin {
++
++  /**
++   * Constructs a new WebformHandler instance.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the webform handler.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $category
++   *   The category in the admin UI where the block will be listed.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A brief description of the webform handler. This will be shown when
++   *   adding or configuring this webform handler.
++   * @param int $cardinality
++   *   The maximum number of instances allowed for this webform handler.
++   *
++   *   Possible values are positive integers or
++   *   \Drupal\webform\Plugin\WebformHandlerInterface::CARDINALITY_UNLIMITED or
++   *   \Drupal\webform\Plugin\WebformHandlerInterface::CARDINALITY_SINGLE.
++   * @param int $results
++   *   Notifies the webform that this handler processes results.
++   *   When set to TRUE, 'Disable saving of submissions.' can be set.
++   * @param bool $conditions
++   *   Indicated whether handler supports condition logic.
++   *   Most handlers will support conditional logic, this flat allows custom
++   *   handlers and custom modules to easily disabled conditional logic for
++   *   a handler.
++   * @param bool $tokens
++   *   Indicated whether handler supports tokens.
++   * @param int $submission
++   *   Indicated whether submission must be stored in the database for this
++   *   handler processes results.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?TranslatableMarkup $category = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly int $cardinality = WebformHandlerInterface::CARDINALITY_UNLIMITED,
++    public readonly int $results = WebformHandlerInterface::RESULTS_IGNORED,
++    public readonly bool $conditions = TRUE,
++    public readonly bool $tokens = FALSE,
++    public readonly int $submission = WebformHandlerInterface::SUBMISSION_OPTIONAL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/WebformSourceEntity.php b/src/Attribute/WebformSourceEntity.php
+new file mode 100644
+index 000000000..deddd9c16
+--- /dev/null
++++ b/src/Attribute/WebformSourceEntity.php
+@@ -0,0 +1,62 @@
++<?php
++
++namespace Drupal\webform\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a webform source entity attribute object.
++ *
++ * Plugin Namespace: Plugin\WebformSourceEntity.
++ *
++ * For a working example, see
++ * \Drupal\webform\Plugin\WebformSourceEntity\QueryStringWebformSourceEntity
++ *
++ * @see hook_webform_source_entity_info()
++ * @see \Drupal\webform\Plugin\WebformSourceEntityInterface
++ * @see \Drupal\webform\Plugin\WebformSourceEntityManager
++ * @see \Drupal\webform\Plugin\WebformSourceEntityManagerInterface
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class WebformSourceEntity extends Plugin {
++
++  /**
++   * Constructs a new WebformSourceEntity instance.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the plugin.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A brief description of the plugin.
++   * @param int $weight
++   *   Weight (priority) of the plugin.
++   * @param array|null $dependencies
++   *   The element's module dependencies.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   *
++   * @see webform_webform_element_info_alter()
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly int $weight = 0,
++    public ?array $dependencies = [],
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++  /**
++   * {@inheritdoc}
++   */
++  public function setDependencies(?array $dependencies): void {
++    // Drupal 11.3 and later set the providers of the plugin's parent classes,
++    // interfaces and traits here. Plugin discovery checks those itself, so
++    // keep the module dependencies that the plugin declares.
++    // @see \Drupal\Component\Plugin\Discovery\AttributeClassDiscovery::parseClass()
++  }
++
++}
+diff --git a/src/Attribute/WebformVariant.php b/src/Attribute/WebformVariant.php
+new file mode 100644
+index 000000000..d6d43dad4
+--- /dev/null
++++ b/src/Attribute/WebformVariant.php
+@@ -0,0 +1,54 @@
++<?php
++
++namespace Drupal\webform\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a webform variant attribute object.
++ *
++ * Plugin Namespace: Plugin\WebformVariant.
++ *
++ * For a working example, see
++ * \Drupal\webform\Plugin\WebformVariant\OverrideWebformVariant
++ *
++ * @see hook_webform_variant_info_alter()
++ * @see \Drupal\webform\Plugin\WebformVariantInterface
++ * @see \Drupal\webform\Plugin\WebformVariantBase
++ * @see \Drupal\webform\Plugin\WebformVariantManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class WebformVariant extends Plugin {
++
++  /**
++   * Constructs a new WebformVariant instance.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the webform variant.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $category
++   *   The category in the admin UI where the block will be listed.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   A brief description of the webform variant.
++   *   This will be shown when adding or configuring this webform variant.
++   * @param string $machine_name_replace_pattern
++   *   The machine name replacement pattern.
++   * @param string $machine_name_replace
++   *   The machine name replacement character.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?TranslatableMarkup $category = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly string $machine_name_replace_pattern = '[^a-zA-Z0-9_-]+',
++    public readonly string $machine_name_replace = '_',
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Plugin/WebformElementManager.php b/src/Plugin/WebformElementManager.php
+index 0914ccca4..b35cd3bfb 100644
+--- a/src/Plugin/WebformElementManager.php
++++ b/src/Plugin/WebformElementManager.php
+@@ -12,6 +12,7 @@ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\Plugin\CategorizingPluginManagerTrait;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\Render\ElementInfoManagerInterface;
++use Drupal\webform\Attribute\WebformElement;
+ use Drupal\webform\Utility\WebformElementHelper;
+ use Drupal\webform\WebformSubmissionForm;
+ 
+@@ -74,7 +75,7 @@ class WebformElementManager extends DefaultPluginManager implements FallbackPlug
+    *   The element info manager.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, ThemeHandlerInterface $theme_handler, ConfigFactoryInterface $config_factory, ElementInfoManagerInterface $element_info) {
+-    parent::__construct('Plugin/WebformElement', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformElementInterface', 'Drupal\webform\Annotation\WebformElement');
++    parent::__construct('Plugin/WebformElement', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformElementInterface', WebformElement::class, 'Drupal\webform\Annotation\WebformElement');
+     $this->configFactory = $config_factory;
+     $this->elementInfo = $element_info;
+     $this->themeHandler = $theme_handler;
+diff --git a/src/Plugin/WebformExporterManager.php b/src/Plugin/WebformExporterManager.php
+index ea820ff72..4dab360af 100644
+--- a/src/Plugin/WebformExporterManager.php
++++ b/src/Plugin/WebformExporterManager.php
+@@ -7,6 +7,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\CategorizingPluginManagerTrait;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\webform\Attribute\WebformExporter;
+ 
+ /**
+  * Manages results exporter plugins.
+@@ -44,7 +45,7 @@ class WebformExporterManager extends DefaultPluginManager implements WebformExpo
+    *   The configuration object factory.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_exporter, ConfigFactoryInterface $config_factory) {
+-    parent::__construct('Plugin/WebformExporter', $namespaces, $module_exporter, 'Drupal\webform\Plugin\WebformExporterInterface', 'Drupal\webform\Annotation\WebformExporter');
++    parent::__construct('Plugin/WebformExporter', $namespaces, $module_exporter, 'Drupal\webform\Plugin\WebformExporterInterface', WebformExporter::class, 'Drupal\webform\Annotation\WebformExporter');
+     $this->configFactory = $config_factory;
+ 
+     $this->alterInfo('webform_exporter_info');
+diff --git a/src/Plugin/WebformHandlerManager.php b/src/Plugin/WebformHandlerManager.php
+index 49cf23ad4..ae901fc39 100644
+--- a/src/Plugin/WebformHandlerManager.php
++++ b/src/Plugin/WebformHandlerManager.php
+@@ -7,6 +7,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\CategorizingPluginManagerTrait;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\webform\Attribute\WebformHandler;
+ 
+ /**
+  * Manages webform handler plugins.
+@@ -45,7 +46,7 @@ class WebformHandlerManager extends DefaultPluginManager implements WebformHandl
+    *   The configuration object factory.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, ConfigFactoryInterface $config_factory) {
+-    parent::__construct('Plugin/WebformHandler', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformHandlerInterface', 'Drupal\webform\Annotation\WebformHandler');
++    parent::__construct('Plugin/WebformHandler', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformHandlerInterface', WebformHandler::class, 'Drupal\webform\Annotation\WebformHandler');
+     $this->configFactory = $config_factory;
+ 
+     $this->alterInfo('webform_handler_info');
+diff --git a/src/Plugin/WebformSourceEntityManager.php b/src/Plugin/WebformSourceEntityManager.php
+index fa02c3f90..1c21a6254 100644
+--- a/src/Plugin/WebformSourceEntityManager.php
++++ b/src/Plugin/WebformSourceEntityManager.php
+@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\webform\Attribute\WebformSourceEntity;
+ 
+ /**
+  * Webform source entity plugin manager.
+@@ -26,7 +27,7 @@ class WebformSourceEntityManager extends DefaultPluginManager implements Webform
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/WebformSourceEntity', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformSourceEntityInterface', 'Drupal\webform\Annotation\WebformSourceEntity');
++    parent::__construct('Plugin/WebformSourceEntity', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformSourceEntityInterface', WebformSourceEntity::class, 'Drupal\webform\Annotation\WebformSourceEntity');
+     $this->alterInfo('webform_source_entity_info');
+     $this->setCacheBackend($cache_backend, 'webform_source_entity_info_plugins');
+   }
+@@ -84,7 +85,7 @@ class WebformSourceEntityManager extends DefaultPluginManager implements Webform
+     }
+ 
+     foreach ($this->getDefinitions() as $plugin_id => $definition) {
+-      /** @var WebformSourceEntityInterface $instance */
++      /** @var \Drupal\webform\Plugin\WebformSourceEntityInterface $instance */
+       $instance = $this->createInstance($plugin_id);
+       $source_entity = $instance->getSourceEntity($ignored_types);
+       if ($source_entity) {
+diff --git a/src/Plugin/WebformVariantManager.php b/src/Plugin/WebformVariantManager.php
+index 7d4cc3e4f..d8c071756 100644
+--- a/src/Plugin/WebformVariantManager.php
++++ b/src/Plugin/WebformVariantManager.php
+@@ -7,6 +7,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\CategorizingPluginManagerTrait;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\webform\Attribute\WebformVariant;
+ 
+ /**
+  * Manages webform variant plugins.
+@@ -45,7 +46,7 @@ class WebformVariantManager extends DefaultPluginManager implements WebformVaria
+    *   The configuration object factory.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, ConfigFactoryInterface $config_factory) {
+-    parent::__construct('Plugin/WebformVariant', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformVariantInterface', 'Drupal\webform\Annotation\WebformVariant');
++    parent::__construct('Plugin/WebformVariant', $namespaces, $module_handler, 'Drupal\webform\Plugin\WebformVariantInterface', WebformVariant::class, 'Drupal\webform\Annotation\WebformVariant');
+     $this->configFactory = $config_factory;
+ 
+     $this->alterInfo('webform_variant_info');
