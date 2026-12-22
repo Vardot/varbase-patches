@@ -222,6 +222,9 @@
             },
             "drupal/config_split": {
                 "Issue #3596578: Automated Drupal 12 compatibility fixes for config_split 2.0.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/config_split--2026-12-23--3596578--drupal-12-signatures.patch"
+            },
+            "drupal/eca_webform": {
+                "Issue #3541639: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_webform--2026-12-23--3541639--execute-signature.patch"
             }
         }
     }
