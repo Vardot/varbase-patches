@@ -1,0 +1,345 @@
+diff --git a/panels_ipe/src/Attribute/IPEAccess.php b/panels_ipe/src/Attribute/IPEAccess.php
+new file mode 100644
+index 0000000..6c2465b
+--- /dev/null
++++ b/panels_ipe/src/Attribute/IPEAccess.php
+@@ -0,0 +1,35 @@
++<?php
++
++namespace Drupal\panels_ipe\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines an IPE Access attribute object.
++ *
++ * Plugin Namespace: Plugin\IPEAccess.
++ *
++ * @see \Drupal\panels_ipe\Plugin\IPEAccessManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class IPEAccess extends Plugin {
++
++  /**
++   * Constructs an IPEAccess attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   (optional) The label of the plugin.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/panels_ipe/src/Plugin/DisplayBuilder/InPlaceEditorDisplayBuilder.php b/panels_ipe/src/Plugin/DisplayBuilder/InPlaceEditorDisplayBuilder.php
+index 672b5ba..afbd643 100644
+--- a/panels_ipe/src/Plugin/DisplayBuilder/InPlaceEditorDisplayBuilder.php
++++ b/panels_ipe/src/Plugin/DisplayBuilder/InPlaceEditorDisplayBuilder.php
+@@ -7,6 +7,8 @@ use Drupal\Core\Layout\LayoutInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\Context\ContextHandlerInterface;
+ use Drupal\Core\Session\AccountInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\panels\Attribute\DisplayBuilder;
+ use Drupal\panels\Plugin\DisplayBuilder\StandardDisplayBuilder;
+ use Drupal\panels\Plugin\DisplayVariant\PanelsDisplayVariant;
+ use Drupal\panels\Storage\PanelsStorageManagerInterface;
+@@ -16,12 +18,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+ /**
+  * The In-place editor display builder for viewing and editing a
+  * PanelsDisplayVariant in the same place.
+- *
+- * @DisplayBuilder(
+- *   id = "ipe",
+- *   label = @Translation("In-place editor")
+- * )
+  */
++#[DisplayBuilder(
++  id: 'ipe',
++  label: new TranslatableMarkup('In-place editor'),
++)]
+ class InPlaceEditorDisplayBuilder extends StandardDisplayBuilder {
+ 
+   /**
+diff --git a/panels_ipe/src/Plugin/IPEAccessManager.php b/panels_ipe/src/Plugin/IPEAccessManager.php
+index 8ec892b..ff186c6 100644
+--- a/panels_ipe/src/Plugin/IPEAccessManager.php
++++ b/panels_ipe/src/Plugin/IPEAccessManager.php
+@@ -6,6 +6,8 @@ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\panels\Plugin\DisplayVariant\PanelsDisplayVariant;
++use Drupal\panels_ipe\Annotation\IPEAccess as IPEAccessAnnotation;
++use Drupal\panels_ipe\Attribute\IPEAccess;
+ 
+ /**
+  * Provides the IPE Access plugin manager.
+@@ -24,7 +26,7 @@ class IPEAccessManager extends DefaultPluginManager implements IPEAccessManagerI
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/IPEAccess', $namespaces, $module_handler, 'Drupal\panels_ipe\Plugin\IPEAccessInterface', 'Drupal\panels_ipe\Annotation\IPEAccess');
++    parent::__construct('Plugin/IPEAccess', $namespaces, $module_handler, IPEAccessInterface::class, IPEAccess::class, IPEAccessAnnotation::class);
+ 
+     $this->alterInfo('panels_ipe_ipe_access_info');
+     $this->setCacheBackend($cache_backend, 'panels_ipe_ipe_access_plugins');
+diff --git a/src/Attribute/DisplayBuilder.php b/src/Attribute/DisplayBuilder.php
+new file mode 100644
+index 0000000..90a63c6
+--- /dev/null
++++ b/src/Attribute/DisplayBuilder.php
+@@ -0,0 +1,38 @@
++<?php
++
++namespace Drupal\panels\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a display builder attribute object.
++ *
++ * Plugin Namespace: Plugin\DisplayBuilder.
++ *
++ * @see \Drupal\panels\Plugin\DisplayBuilder\DisplayBuilderManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class DisplayBuilder extends Plugin {
++
++  /**
++   * Constructs a DisplayBuilder attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   (optional) The label of the display builder.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) The description of the display builder.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/PanelsPattern.php b/src/Attribute/PanelsPattern.php
+new file mode 100644
+index 0000000..422ca2d
+--- /dev/null
++++ b/src/Attribute/PanelsPattern.php
+@@ -0,0 +1,18 @@
++<?php
++
++namespace Drupal\panels\Attribute;
++
++use Drupal\Component\Plugin\Attribute\PluginID;
++
++/**
++ * Defines a Panels pattern attribute object.
++ *
++ * Plugin Namespace: Plugin\PanelsPattern.
++ *
++ * @see \Drupal\panels\PanelsPatternManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class PanelsPattern extends PluginID {
++
++}
+diff --git a/src/Attribute/PanelsStorage.php b/src/Attribute/PanelsStorage.php
+new file mode 100644
+index 0000000..ea537ef
+--- /dev/null
++++ b/src/Attribute/PanelsStorage.php
+@@ -0,0 +1,18 @@
++<?php
++
++namespace Drupal\panels\Attribute;
++
++use Drupal\Component\Plugin\Attribute\PluginID;
++
++/**
++ * Defines a Panels storage attribute object.
++ *
++ * Plugin Namespace: Plugin\PanelsStorage.
++ *
++ * @see \Drupal\panels\Storage\PanelsStorageManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class PanelsStorage extends PluginID {
++
++}
+diff --git a/src/PanelsPatternManager.php b/src/PanelsPatternManager.php
+index e7b7e51..8e96d58 100644
+--- a/src/PanelsPatternManager.php
++++ b/src/PanelsPatternManager.php
+@@ -5,6 +5,9 @@ namespace Drupal\panels;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\panels\Annotation\PanelsPattern as PanelsPatternAnnotation;
++use Drupal\panels\Attribute\PanelsPattern;
++use Drupal\panels\Plugin\PanelsPattern\PanelsPatternInterface;
+ 
+ /**
+  * Manages PanelsPattern plugins.
+@@ -25,7 +28,7 @@ class PanelsPatternManager extends DefaultPluginManager {
+     $this->alterInfo('panels_pattern_info');
+     $this->setCacheBackend($cache_backend, 'panels_pattern_plugins');
+ 
+-    parent::__construct('Plugin/PanelsPattern', $namespaces, $module_handler, 'Drupal\panels\Plugin\PanelsPattern\PanelsPatternInterface', '\Drupal\panels\Annotation\PanelsPattern');
++    parent::__construct('Plugin/PanelsPattern', $namespaces, $module_handler, PanelsPatternInterface::class, PanelsPattern::class, PanelsPatternAnnotation::class);
+   }
+ 
+ }
+diff --git a/src/Plugin/DisplayBuilder/DisplayBuilderManager.php b/src/Plugin/DisplayBuilder/DisplayBuilderManager.php
+index a179842..b6e99f5 100644
+--- a/src/Plugin/DisplayBuilder/DisplayBuilderManager.php
++++ b/src/Plugin/DisplayBuilder/DisplayBuilderManager.php
+@@ -5,7 +5,8 @@ namespace Drupal\panels\Plugin\DisplayBuilder;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+-use Drupal\panels\Annotation\DisplayBuilder;
++use Drupal\panels\Annotation\DisplayBuilder as DisplayBuilderAnnotation;
++use Drupal\panels\Attribute\DisplayBuilder;
+ 
+ /**
+  * The display builder plugin manager.
+@@ -24,7 +25,7 @@ class DisplayBuilderManager extends DefaultPluginManager implements DisplayBuild
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/DisplayBuilder', $namespaces, $module_handler, DisplayBuilderInterface::class, DisplayBuilder::class);
++    parent::__construct('Plugin/DisplayBuilder', $namespaces, $module_handler, DisplayBuilderInterface::class, DisplayBuilder::class, DisplayBuilderAnnotation::class);
+ 
+     $this->setCacheBackend($cache_backend, 'display_builder');
+     $this->alterInfo('display_builder');
+diff --git a/src/Plugin/DisplayBuilder/StandardDisplayBuilder.php b/src/Plugin/DisplayBuilder/StandardDisplayBuilder.php
+index bde30aa..e0b3b01 100644
+--- a/src/Plugin/DisplayBuilder/StandardDisplayBuilder.php
++++ b/src/Plugin/DisplayBuilder/StandardDisplayBuilder.php
+@@ -11,19 +11,20 @@ use Drupal\Core\Plugin\Context\ContextHandlerInterface;
+ use Drupal\Core\Plugin\ContextAwarePluginInterface;
+ use Drupal\Core\Render\Element;
+ use Drupal\Core\Session\AccountInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\ctools\Plugin\PluginWizardInterface;
++use Drupal\panels\Attribute\DisplayBuilder;
+ use Drupal\panels\Form\PanelsContentForm;
+ use Drupal\panels\Plugin\DisplayVariant\PanelsDisplayVariant;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * The standard display builder for viewing a PanelsDisplayVariant.
+- *
+- * @DisplayBuilder(
+- *   id = "standard",
+- *   label = @Translation("Standard")
+- * )
+  */
++#[DisplayBuilder(
++  id: 'standard',
++  label: new TranslatableMarkup('Standard'),
++)]
+ class StandardDisplayBuilder extends DisplayBuilderBase implements PluginWizardInterface, ContainerFactoryPluginInterface {
+ 
+   /**
+diff --git a/src/Plugin/PanelsPattern/DefaultPattern.php b/src/Plugin/PanelsPattern/DefaultPattern.php
+index 5669f9b..dfaf5ad 100644
+--- a/src/Plugin/PanelsPattern/DefaultPattern.php
++++ b/src/Plugin/PanelsPattern/DefaultPattern.php
+@@ -6,13 +6,15 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+ use Drupal\Core\Plugin\PluginBase;
+ use Drupal\Core\Url;
+ use Drupal\ctools\ContextMapperInterface;
++use Drupal\panels\Attribute\PanelsPattern;
+ use Drupal\panels\CachedValuesGetterTrait;
+ use Drupal\Core\TempStore\SharedTempStoreFactory;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+- * @PanelsPattern("default")
++ * The default Panels pattern.
+  */
++#[PanelsPattern('default')]
+ class DefaultPattern extends PluginBase implements PanelsPatternInterface, ContainerFactoryPluginInterface {
+ 
+   use CachedValuesGetterTrait;
+diff --git a/src/Plugin/PanelsStorage/PageManagerPanelsStorage.php b/src/Plugin/PanelsStorage/PageManagerPanelsStorage.php
+index 3e451ef..77ae5a0 100644
+--- a/src/Plugin/PanelsStorage/PageManagerPanelsStorage.php
++++ b/src/Plugin/PanelsStorage/PageManagerPanelsStorage.php
+@@ -6,15 +6,15 @@ use Drupal\Core\Access\AccessResult;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+ use Drupal\Core\Session\AccountInterface;
++use Drupal\panels\Attribute\PanelsStorage;
+ use Drupal\panels\Plugin\DisplayVariant\PanelsDisplayVariant;
+ use Drupal\panels\Storage\PanelsStorageBase;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * A Panels storage service that stores Panels displays in Page Manager.
+- *
+- * @PanelsStorage("page_manager")
+  */
++#[PanelsStorage('page_manager')]
+ class PageManagerPanelsStorage extends PanelsStorageBase implements ContainerFactoryPluginInterface {
+ 
+   /**
+diff --git a/src/Storage/PanelsStorageManager.php b/src/Storage/PanelsStorageManager.php
+index 1b96e5c..f592d06 100644
+--- a/src/Storage/PanelsStorageManager.php
++++ b/src/Storage/PanelsStorageManager.php
+@@ -7,7 +7,8 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\Session\AccountInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
+-use Drupal\panels\Annotation\PanelsStorage;
++use Drupal\panels\Annotation\PanelsStorage as PanelsStorageAnnotation;
++use Drupal\panels\Attribute\PanelsStorage;
+ use Drupal\panels\PanelsEvents;
+ use Drupal\panels\PanelsVariantEvent;
+ use Drupal\panels\Plugin\DisplayVariant\PanelsDisplayVariant;
+@@ -48,7 +49,7 @@ class PanelsStorageManager extends DefaultPluginManager implements PanelsStorage
+    *   The event dispatcher.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, AccountProxyInterface $current_user, EventDispatcherInterface $event_dispatcher) {
+-    parent::__construct('Plugin/PanelsStorage', $namespaces, $module_handler, PanelsStorageInterface::class, PanelsStorage::class);
++    parent::__construct('Plugin/PanelsStorage', $namespaces, $module_handler, PanelsStorageInterface::class, PanelsStorage::class, PanelsStorageAnnotation::class);
+ 
+     $this->currentUser = $current_user;
+     $this->eventDispatcher = $event_dispatcher;
+diff --git a/panels.info.yml b/panels.info.yml
+index 23137cf..0d94c40 100644
+--- a/panels.info.yml
++++ b/panels.info.yml
+@@ -4,3 +4,3 @@ type: module
+ package: Panels
+-core_version_requirement: '^9.5 || ^10 || ^11'
++core_version_requirement: '^10.3 || ^11 || ^12'
+ configure: panels.admin
+diff --git a/panels_ipe/panels_ipe.info.yml b/panels_ipe/panels_ipe.info.yml
+index 72f68a6..f53a350 100644
+--- a/panels_ipe/panels_ipe.info.yml
++++ b/panels_ipe/panels_ipe.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Panels In-place editor.
+-core_version_requirement: '^9.5 || ^10 || ^11'
++core_version_requirement: '^10.3 || ^11 || ^12'
+ package: Panels
