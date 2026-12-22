@@ -6,7 +6,9 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Remove all patches for the Layout Builder UX module: nothing on the 9.2.x line requires it ([#3173730](https://www.drupal.org/i/3173730), [#3150012](https://www.drupal.org/i/3150012), [#992](https://github.com/Vardot/varbase-patches/issues/992))
 - Remove all patches for the Component Libraries: Blocks module: nothing on the 9.2.x line requires it ([#3365591](https://www.drupal.org/i/3365591), [#3367477](https://www.drupal.org/i/3367477), [#991](https://github.com/Vardot/varbase-patches/issues/991))
+
 ## [9.2.120] - 2026-12-20
 
 - Remove a patch for the Linkit module on Issue #3201405: Edit internal link and remove the URL breaks layout builder: it only changes the CKEditor 4 link dialog, which Drupal 11 removed ([#3201405](https://www.drupal.org/i/3201405), [#930](https://github.com/Vardot/varbase-patches/issues/930))
