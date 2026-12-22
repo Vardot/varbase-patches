@@ -1,0 +1,167 @@
+diff --git a/layout_builder_perms.info.yml b/layout_builder_perms.info.yml
+index f06c846..74e6656 100644
+--- a/layout_builder_perms.info.yml
++++ b/layout_builder_perms.info.yml
+@@ -3,7 +3,7 @@ description: 'Advanced permissions for Drupal core Layout Builder.'
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - drupal:layout_builder
+diff --git a/modules/layout_builder_perms_block_operations_per_layout/layout_builder_perms_block_operations_per_layout.info.yml b/modules/layout_builder_perms_block_operations_per_layout/layout_builder_perms_block_operations_per_layout.info.yml
+index d8868c3..ce2bcc3 100644
+--- a/modules/layout_builder_perms_block_operations_per_layout/layout_builder_perms_block_operations_per_layout.info.yml
++++ b/modules/layout_builder_perms_block_operations_per_layout/layout_builder_perms_block_operations_per_layout.info.yml
+@@ -3,7 +3,7 @@ description: 'Permissions on block operations per layout for Drupal core Layout
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/modules/layout_builder_perms_block_types_per_layout/layout_builder_perms_block_types_per_layout.info.yml b/modules/layout_builder_perms_block_types_per_layout/layout_builder_perms_block_types_per_layout.info.yml
+index d5bf5f3..7adb676 100644
+--- a/modules/layout_builder_perms_block_types_per_layout/layout_builder_perms_block_types_per_layout.info.yml
++++ b/modules/layout_builder_perms_block_types_per_layout/layout_builder_perms_block_types_per_layout.info.yml
+@@ -3,7 +3,7 @@ description: 'Block types per layout permissions for Drupal core Layout Builder.
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/modules/layout_builder_perms_global/layout_builder_perms_global.info.yml b/modules/layout_builder_perms_global/layout_builder_perms_global.info.yml
+index 4a46154..35ab7c8 100644
+--- a/modules/layout_builder_perms_global/layout_builder_perms_global.info.yml
++++ b/modules/layout_builder_perms_global/layout_builder_perms_global.info.yml
+@@ -3,7 +3,7 @@ description: 'Global permissions for Drupal core Layout Builder.'
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/modules/layout_builder_perms_layout_per_bundle/layout_builder_perms_layout_per_bundle.info.yml b/modules/layout_builder_perms_layout_per_bundle/layout_builder_perms_layout_per_bundle.info.yml
+index c759d82..a1ac39d 100644
+--- a/modules/layout_builder_perms_layout_per_bundle/layout_builder_perms_layout_per_bundle.info.yml
++++ b/modules/layout_builder_perms_layout_per_bundle/layout_builder_perms_layout_per_bundle.info.yml
+@@ -3,7 +3,7 @@ description: 'Section permissions per entity type and entity bundle for Drupal c
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/modules/layout_builder_perms_layout_type/layout_builder_perms_layout_type.info.yml b/modules/layout_builder_perms_layout_type/layout_builder_perms_layout_type.info.yml
+index 4fed311..5de66a3 100644
+--- a/modules/layout_builder_perms_layout_type/layout_builder_perms_layout_type.info.yml
++++ b/modules/layout_builder_perms_layout_type/layout_builder_perms_layout_type.info.yml
+@@ -3,7 +3,7 @@ description: 'Section permissions per layout type for Drupal core Layout Builder
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/modules/layout_builder_perms_node/layout_builder_perms_node.info.yml b/modules/layout_builder_perms_node/layout_builder_perms_node.info.yml
+index b17b1bd..04cdee4 100644
+--- a/modules/layout_builder_perms_node/layout_builder_perms_node.info.yml
++++ b/modules/layout_builder_perms_node/layout_builder_perms_node.info.yml
+@@ -3,7 +3,7 @@ description: 'Per content type permissions for Drupal core Layout Builder.'
+ package: Layout
+ 
+ type: module
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ 
+ dependencies:
+   - layout_builder_perms:layout_builder_perms
+diff --git a/src/Attribute/LayoutBuilderPermission.php b/src/Attribute/LayoutBuilderPermission.php
+new file mode 100644
+index 0000000..5d32c6e
+--- /dev/null
++++ b/src/Attribute/LayoutBuilderPermission.php
+@@ -0,0 +1,45 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\layout_builder_perms\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a LayoutBuilderPermission attribute object.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class LayoutBuilderPermission extends Plugin {
++
++  /**
++   * Constructs a LayoutBuilderPermission attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param string|null $permission
++   *   (optional) The permission string.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $label
++   *   (optional) The human-readable name of the permission.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) A short description of the permission.
++   * @param string|null $operation
++   *   (optional) The layout builder operation this permission determines
++   *   access to.
++   * @param \Drupal\Core\Plugin\Context\ContextDefinitionInterface[] $context_definitions
++   *   (optional) The context definitions the plugin needs.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?string $permission = NULL,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $operation = NULL,
++    public readonly array $context_definitions = [],
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/LayoutBuilderPermissionPluginContextProviderBase.php b/src/LayoutBuilderPermissionPluginContextProviderBase.php
+index 4a3188d..5aaaaea 100644
+--- a/src/LayoutBuilderPermissionPluginContextProviderBase.php
++++ b/src/LayoutBuilderPermissionPluginContextProviderBase.php
+@@ -13,7 +13,7 @@ abstract class LayoutBuilderPermissionPluginContextProviderBase implements Event
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     return [LayoutBuilderPermissionPluginContexts::class => 'addPluginContexts'];
+   }
+ 
+diff --git a/src/LayoutBuilderPermissionPluginManager.php b/src/LayoutBuilderPermissionPluginManager.php
+index 0ccddd7..8f0728b 100644
+--- a/src/LayoutBuilderPermissionPluginManager.php
++++ b/src/LayoutBuilderPermissionPluginManager.php
+@@ -38,6 +38,7 @@ class LayoutBuilderPermissionPluginManager extends DefaultPluginManager implemen
+       $namespaces,
+       $module_handler,
+       'Drupal\layout_builder_perms\LayoutBuilderPermissionInterface',
++      'Drupal\layout_builder_perms\Attribute\LayoutBuilderPermission',
+       'Drupal\layout_builder_perms\Annotation\LayoutBuilderPermission'
+     );
+     $this->alterInfo('layout_builder_permission_info');
