@@ -1,0 +1,60 @@
+diff --git a/src/Plugin/Action/GetSubmissionData.php b/src/Plugin/Action/GetSubmissionData.php
+index bea49a9..fd2b637 100644
+--- a/src/Plugin/Action/GetSubmissionData.php
++++ b/src/Plugin/Action/GetSubmissionData.php
+@@ -40,8 +40,8 @@ class GetSubmissionData extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?WebformSubmissionInterface $object = NULL): void {
+-    if ($object === NULL) {
++  public function execute(?object $object = NULL): void {
++    if (!($object instanceof WebformSubmissionInterface)) {
+       return;
+     }
+     $field_name = $this->tokenService->replace($this->configuration['field_name']);
+diff --git a/src/Plugin/Action/GetThirdPartySetting.php b/src/Plugin/Action/GetThirdPartySetting.php
+index 41fbc97..c36750a 100644
+--- a/src/Plugin/Action/GetThirdPartySetting.php
++++ b/src/Plugin/Action/GetThirdPartySetting.php
+@@ -40,8 +40,8 @@ class GetThirdPartySetting extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?WebformInterface $object = NULL): void {
+-    if ($object === NULL) {
++  public function execute(?object $object = NULL): void {
++    if (!($object instanceof WebformInterface)) {
+       return;
+     }
+     $provider = $this->tokenService->replace($this->configuration['provider']);
+diff --git a/src/Plugin/Action/SetSubmissionData.php b/src/Plugin/Action/SetSubmissionData.php
+index 85cae28..b83c0d1 100644
+--- a/src/Plugin/Action/SetSubmissionData.php
++++ b/src/Plugin/Action/SetSubmissionData.php
+@@ -72,8 +72,8 @@ class SetSubmissionData extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?WebformSubmissionInterface $object = NULL): void {
+-    if ($object === NULL) {
++  public function execute(?object $object = NULL): void {
++    if (!($object instanceof WebformSubmissionInterface)) {
+       return;
+     }
+     $field_name = $this->tokenService->replace($this->configuration['field_name']);
+diff --git a/src/Plugin/Action/SetThirdPartySetting.php b/src/Plugin/Action/SetThirdPartySetting.php
+index 4f2a28e..2eec0d3 100644
+--- a/src/Plugin/Action/SetThirdPartySetting.php
++++ b/src/Plugin/Action/SetThirdPartySetting.php
+@@ -40,8 +40,8 @@ class SetThirdPartySetting extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(?WebformInterface $object = NULL): void {
+-    if ($object === NULL) {
++  public function execute(?object $object = NULL): void {
++    if (!($object instanceof WebformInterface)) {
+       return;
+     }
+     $provider = $this->tokenService->replace($this->configuration['provider']);
