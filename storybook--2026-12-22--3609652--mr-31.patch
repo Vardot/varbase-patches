@@ -1,0 +1,13 @@
+diff --git a/src/EventSubscriber/AlterBodySubscriber.php b/src/EventSubscriber/AlterBodySubscriber.php
+index 5924adf..f3e1cfa 100644
+--- a/src/EventSubscriber/AlterBodySubscriber.php
++++ b/src/EventSubscriber/AlterBodySubscriber.php
+@@ -72,7 +72,7 @@ final class AlterBodySubscriber implements EventSubscriberInterface {
+   /**
+    * {@inheritdoc}
+    */
+-  public static function getSubscribedEvents() {
++  public static function getSubscribedEvents(): array {
+     $events[KernelEvents::RESPONSE][] = ['alter', -10];
+     return $events;
+   }
