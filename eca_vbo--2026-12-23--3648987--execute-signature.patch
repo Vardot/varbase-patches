@@ -1,0 +1,52 @@
+diff --git a/src/Plugin/Action/VboGetConfigValue.php b/src/Plugin/Action/VboGetConfigValue.php
+index a04f778..84d8e9a 100644
+--- a/src/Plugin/Action/VboGetConfigValue.php
++++ b/src/Plugin/Action/VboGetConfigValue.php
+@@ -111,7 +111,7 @@ class VboGetConfigValue extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     $event = $this->event;
+     if (!($event instanceof VboExecutionEventBase || $event instanceof VboFormEventBase)) {
+       return;
+diff --git a/src/Plugin/Action/VboGetViewsArgument.php b/src/Plugin/Action/VboGetViewsArgument.php
+index fb8e2a5..991b6d6 100644
+--- a/src/Plugin/Action/VboGetViewsArgument.php
++++ b/src/Plugin/Action/VboGetViewsArgument.php
+@@ -96,7 +96,7 @@ class VboGetViewsArgument extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     $event = $this->event;
+     if (!($event instanceof VboExecutionEventBase || $event instanceof VboFormEventBase)) {
+       return;
+diff --git a/src/Plugin/Action/VboSetCustomAccess.php b/src/Plugin/Action/VboSetCustomAccess.php
+index acda008..8fe8a34 100644
+--- a/src/Plugin/Action/VboSetCustomAccess.php
++++ b/src/Plugin/Action/VboSetCustomAccess.php
+@@ -34,7 +34,7 @@ class VboSetCustomAccess extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     if (!($this->event instanceof VboCustomAccessEvent)) {
+       return;
+     }
+diff --git a/src/Plugin/Action/VboSetResult.php b/src/Plugin/Action/VboSetResult.php
+index 347c431..c86447b 100644
+--- a/src/Plugin/Action/VboSetResult.php
++++ b/src/Plugin/Action/VboSetResult.php
+@@ -74,7 +74,7 @@ class VboSetResult extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     $event = $this->event;
+     if (!($event instanceof VboExecutionEventBase)) {
+       return;
