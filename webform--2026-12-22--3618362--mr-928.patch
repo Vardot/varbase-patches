@@ -1,0 +1,128 @@
+diff --git a/src/Plugin/WebformElementManager.php b/src/Plugin/WebformElementManager.php
+index 0914ccca4..a94f789cd 100644
+--- a/src/Plugin/WebformElementManager.php
++++ b/src/Plugin/WebformElementManager.php
+@@ -273,19 +273,19 @@ class WebformElementManager extends DefaultPluginManager implements FallbackPlug
+   /**
+    * {@inheritdoc}
+    */
+-  public function getSortedDefinitions(?array $definitions = NULL, $sort_by = 'label') {
++  public function getSortedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
+     $definitions = $definitions ?? $this->getDefinitions();
+ 
+-    switch ($sort_by) {
++    switch ($label_key) {
+       case 'category':
+-        uasort($definitions, function ($a, $b) use ($sort_by) {
+-          return strnatcasecmp($a['category'] . '-' . $a[$sort_by], $b['category'] . '-' . $b[$sort_by]);
++        uasort($definitions, function ($a, $b) use ($label_key) {
++          return strnatcasecmp($a['category'] . '-' . $a[$label_key], $b['category'] . '-' . $b[$label_key]);
+         });
+         break;
+ 
+       default:
+-        uasort($definitions, function ($a, $b) use ($sort_by) {
+-          return strnatcasecmp($a[$sort_by], $b[$sort_by]);
++        uasort($definitions, function ($a, $b) use ($label_key) {
++          return strnatcasecmp($a[$label_key], $b[$label_key]);
+         });
+         break;
+     }
+@@ -296,7 +296,7 @@ class WebformElementManager extends DefaultPluginManager implements FallbackPlug
+   /**
+    * {@inheritdoc}
+    */
+-  public function getGroupedDefinitions(?array $definitions = NULL, $label_key = 'label') {
++  public function getGroupedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
+     $definitions = $this->getSortedDefinitions($definitions ?? $this->getDefinitions(), $label_key);
+ 
+     // Organize grouped definition with basic and advanced first and other last.
+diff --git a/src/Plugin/WebformElementManagerInterface.php b/src/Plugin/WebformElementManagerInterface.php
+index 4d9532a25..87c17648e 100644
+--- a/src/Plugin/WebformElementManagerInterface.php
++++ b/src/Plugin/WebformElementManagerInterface.php
+@@ -129,14 +129,14 @@ interface WebformElementManagerInterface extends PluginManagerInterface, CachedD
+    * @param array[]|null $definitions
+    *   (optional) The plugin definitions to sort. If omitted, all plugin
+    *   definitions are used.
+-   * @param string $sort_by
++   * @param string $label_key
+    *   The property to sort plugin definitions by. Only 'label' and 'category'
+    *   are supported. Defaults to label.
+    *
+    * @return array[]
+    *   An array of plugin definitions, sorted by category and label.
+    */
+-  public function getSortedDefinitions(?array $definitions = NULL, $sort_by = 'label');
++  public function getSortedDefinitions(?array $definitions = NULL, string $label_key = 'label');
+ 
+   /**
+    * Get all translatable properties from all elements.
+diff --git a/src/Plugin/WebformExporterManager.php b/src/Plugin/WebformExporterManager.php
+index ea820ff72..8b32cac74 100644
+--- a/src/Plugin/WebformExporterManager.php
++++ b/src/Plugin/WebformExporterManager.php
+@@ -54,9 +54,9 @@ class WebformExporterManager extends DefaultPluginManager implements WebformExpo
+   /**
+    * {@inheritdoc}
+    */
+-  public function getSortedDefinitions(?array $definitions = NULL, $sort_by = 'label') {
++  public function getSortedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
+     // Sort the plugins first by category, then by label.
+-    $definitions = $this->traitGetSortedDefinitions($definitions, $sort_by);
++    $definitions = $this->traitGetSortedDefinitions($definitions, $label_key);
+     return $definitions;
+   }
+ 
+diff --git a/src/Plugin/WebformHandlerManager.php b/src/Plugin/WebformHandlerManager.php
+index 49cf23ad4..a8e19e1aa 100644
+--- a/src/Plugin/WebformHandlerManager.php
++++ b/src/Plugin/WebformHandlerManager.php
+@@ -55,17 +55,17 @@ class WebformHandlerManager extends DefaultPluginManager implements WebformHandl
+   /**
+    * {@inheritdoc}
+    */
+-  public function getSortedDefinitions(?array $definitions = NULL, $sort_by = 'label') {
++  public function getSortedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
+     // Sort the plugins first by category, then by label.
+-    $definitions = $this->traitGetSortedDefinitions($definitions, $sort_by);
++    $definitions = $this->traitGetSortedDefinitions($definitions, $label_key);
+     return $definitions;
+   }
+ 
+   /**
+    * {@inheritdoc}
+    */
+-  public function getGroupedDefinitions(?array $definitions = NULL) {
+-    $definitions = $this->traitGetGroupedDefinitions($definitions);
++  public function getGroupedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
++    $definitions = $this->traitGetGroupedDefinitions($definitions, $label_key);
+     // Do not display the 'broken' plugin in the UI.
+     unset($definitions[$this->t('Broken')]['broken']);
+     return $definitions;
+diff --git a/src/Plugin/WebformVariantManager.php b/src/Plugin/WebformVariantManager.php
+index 7d4cc3e4f..eca3616ba 100644
+--- a/src/Plugin/WebformVariantManager.php
++++ b/src/Plugin/WebformVariantManager.php
+@@ -55,17 +55,17 @@ class WebformVariantManager extends DefaultPluginManager implements WebformVaria
+   /**
+    * {@inheritdoc}
+    */
+-  public function getSortedDefinitions(?array $definitions = NULL, $sort_by = 'label') {
++  public function getSortedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
+     // Sort the plugins first by category, then by label.
+-    $definitions = $this->traitGetSortedDefinitions($definitions, $sort_by);
++    $definitions = $this->traitGetSortedDefinitions($definitions, $label_key);
+     return $definitions;
+   }
+ 
+   /**
+    * {@inheritdoc}
+    */
+-  public function getGroupedDefinitions(?array $definitions = NULL) {
+-    $definitions = $this->traitGetGroupedDefinitions($definitions);
++  public function getGroupedDefinitions(?array $definitions = NULL, string $label_key = 'label') {
++    $definitions = $this->traitGetGroupedDefinitions($definitions, $label_key);
+     // Do not display the 'broken' plugin in the UI.
+     unset($definitions[$this->t('Broken')]['broken']);
+     return $definitions;
