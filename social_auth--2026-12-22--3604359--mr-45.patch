@@ -1,0 +1,35 @@
+diff --git a/social_auth.module b/social_auth.module
+index d77be15..b3ea451 100755
+--- a/social_auth.module
++++ b/social_auth.module
+@@ -28,7 +28,7 @@ function social_auth_theme() {
+  */
+ function social_auth_preprocess_login_with(&$variables) {
+   $request = \Drupal::request();
+-  $variables['destination'] = $request->get('destination', $variables['destination']);
++  $variables['destination'] = $request->query->get('destination', $variables['destination']);
+   $variables['base_path'] = base_path();
+   $variables['#cache'] = ['contexts' => ['url.query_args:destination']];
+ }
+diff --git a/src/Controller/OAuth2ControllerBase.php b/src/Controller/OAuth2ControllerBase.php
+index 940855d..66889c2 100644
+--- a/src/Controller/OAuth2ControllerBase.php
++++ b/src/Controller/OAuth2ControllerBase.php
+@@ -258,7 +258,7 @@ public function redirectToProvider(NetworkInterface $network): Response {
+          *
+          * TODO: Remove the remove() call after 2950883 is solved.
+          */
+-        $destination = $this->request->getCurrentRequest()->get('destination');
++        $destination = $this->request->getCurrentRequest()->query->get('destination');
+         if ($destination) {
+           $this->userAuthenticator->setDestination($destination);
+           $this->request->getCurrentRequest()->query->remove('destination');
+diff --git a/social_auth.info.yml b/social_auth.info.yml
+index 4915591..bee718c 100755
+--- a/social_auth.info.yml
++++ b/social_auth.info.yml
+@@ -3,3 +3,3 @@ type: module
+ description: Allows user authentication with different services.
+-core_version_requirement: ^9.5 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ package: Social
