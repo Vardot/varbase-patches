@@ -1,0 +1,26 @@
+diff --git a/src/Plugin/Action/AddTag.php b/src/Plugin/Action/AddTag.php
+index 9be0c44..877f7d3 100644
+--- a/src/Plugin/Action/AddTag.php
++++ b/src/Plugin/Action/AddTag.php
+@@ -39,7 +39,7 @@ class AddTag extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     if (isset($this->event) && ($this->event instanceof TagsEvent)) {
+       $name = $this->tokenService->replace($this->configuration['name']);
+       $label = $this->tokenService->replace($this->configuration['label']);
+diff --git a/src/Plugin/Action/SetTagValue.php b/src/Plugin/Action/SetTagValue.php
+index 7334c1c..51469ed 100644
+--- a/src/Plugin/Action/SetTagValue.php
++++ b/src/Plugin/Action/SetTagValue.php
+@@ -40,7 +40,7 @@ class SetTagValue extends ConfigurableActionBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute(): void {
++  public function execute(?object $object = NULL): void {
+     if (isset($this->event) && ($this->event instanceof AlterEvent)) {
+       $name = $this->tokenService->replace($this->configuration['tag_name']);
+       $value = $this->tokenService->replace($this->configuration['tag_value']);
