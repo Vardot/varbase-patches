@@ -47,6 +47,7 @@
         "drupal/entity": "~1",
         "drupal/entity_clone": "~2",
         "drupal/entity_embed": "~1.8",
+        "drupal/entity_usage": "~5.0",
         "drupal/facets": "~3.0",
         "drupal/field_group": "~4.1",
         "drupal/field_validation": "~3.0",
