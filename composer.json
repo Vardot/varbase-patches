@@ -272,6 +272,9 @@
             },
             "drupal/eca_vbo": {
                 "Issue #3648987: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_vbo--2026-12-23--3648987--execute-signature.patch"
+            },
+            "drupal/ckeditor5_premium_features": {
+                "Issue #3649293: The Content templates plugin replaces CKEditor 5's UI Template class on window.CKEDITOR and breaks other plugins": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ckeditor5_premium_features--2026-12-24--3649293--mr-61.patch"
             }
         }
     }
