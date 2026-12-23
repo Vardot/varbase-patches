@@ -79,6 +79,7 @@
         "drupal/rabbit_hole": "~2",
         "drupal/recaptcha": "~3",
         "drupal/redirect": "~1",
+        "drupal/responsive_preview": "~2",
         "drupal/revision_log_default": "~1.0",
         "drupal/roleassign": "~2",
         "drupal/scheduler": "~2",
