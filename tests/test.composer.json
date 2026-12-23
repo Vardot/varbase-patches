@@ -45,6 +45,7 @@
         "drupal/entity_embed": "~1.8",
         "drupal/entity_usage": "~5.0",
         "drupal/google_analytics": "~4",
+        "drupal/imageapi_optimize": "~4",
         "drupal/inline_entity_form": "~3",
         "drupal/jsonapi_extras": "~3",
         "drupal/layout_builder_blocks": "~1",

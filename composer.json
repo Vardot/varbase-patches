@@ -47,6 +47,9 @@
                 "Fix PHP 8.4 implicit-nullable deprecation in OAuth2Manager (breaks the install AJAX batch)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/social_api--2026-07-05--php-8.4-implicit-nullable.patch",
                 "Issue #3603207: Automated Drupal 12 compatibility fixes for social_api 4.1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/social_api--2026-12-22--3603207--mr-20.patch"
             },
+            "drupal/imageapi_optimize": {
+                "Issue #3599117: Automated Drupal 12 compatibility fixes for imageapi_optimize 4.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/imageapi_optimize--2026-12-23--3599117--mr-21.patch"
+            },
             "drupal/inline_entity_form": {
                 "Issue #2913571: Add a setting to enable/disable inline editing for existing entities": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/inline_entity_form--2026-06-07--2913571--mr-127.patch",
                 "Issue #3136514: IEF complex widget: Re-ordering / weight sometimes not updated": "https://www.drupal.org/files/issues/2025-01-04/inline_entity_form--2025-01-04--mr-126.patch"
