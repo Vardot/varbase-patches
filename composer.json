@@ -280,7 +280,8 @@
                 "Issue #3633572: SiteDomains fails with a TypeError when an entity is saved without a request": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/entity_usage--2026-12-22--3633572--mr-264.patch"
             },
             "drupal/ckeditor5_premium_features": {
-                "Issue #3649293: The Content templates plugin replaces CKEditor 5's UI Template class on window.CKEDITOR and breaks other plugins": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ckeditor5_premium_features--2026-12-24--3649293--mr-61.patch"
+                "Issue #3649293: The Content templates plugin replaces CKEditor 5's UI Template class on window.CKEDITOR and breaks other plugins": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ckeditor5_premium_features--2026-12-24--3649293--mr-61.patch",
+                "Issue #3649301: Editors not created through Drupal.editors.ckeditor5.attach() reject the GPL license key (license-key-invalid-distribution-channel), for example in Drupal Canvas": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ckeditor5_premium_features--2026-12-24--3649301--mr-62.patch"
             },
             "drupal/autosave_form": {
                 "Issue #3642562: Drupal 12 compatibility: allow installing, and fix the CKEDITOR.on() error with CKEditor 5": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/autosave_form--2026-12-24--3642562--mr-44-ckeditor-on.patch"
