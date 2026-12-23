@@ -196,7 +196,8 @@
                 "Issue #3603992: Make Drupal 12 compatible while keeping Drupal 10 compatible": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3603992--mr-972-include-hooks-and-request-get.patch"
             },
             "drupal/consumers": {
-                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
+                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch",
+                "Issue #3610997: Consumer::preSave() reads the deprecated original property": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-23--3610997--mr-35.patch"
             },
             "drupal/social_auth": {
                 "Issue #3604359: Automated Drupal 12 compatibility fixes for social_auth 4.2.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/social_auth--2026-12-22--3604359--mr-45.patch"
