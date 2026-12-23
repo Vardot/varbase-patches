@@ -1,0 +1,15 @@
+diff --git a/config/schema/gemini_provider.schema.yml b/config/schema/gemini_provider.schema.yml
+--- a/config/schema/gemini_provider.schema.yml
++++ b/config/schema/gemini_provider.schema.yml
+@@ -17,8 +17,9 @@
+       label: 'Embedding task type'
+       constraints:
+         Choice:
+-          - none
+-          - retrieval
++          choices:
++            - none
++            - retrieval
+     safety_settings:
+       type: sequence
+       label: 'Safety settings'
