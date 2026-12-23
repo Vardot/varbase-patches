@@ -1,0 +1,18 @@
+diff --git a/webform.module b/webform.module
+--- a/webform.module
++++ b/webform.module
+@@ -188,8 +191,12 @@ function webform_entity_delete(EntityInterface $entity) {
+ function _webform_clear_webform_submission_list_cache_tag(EntityInterface $entity) {
+   if ($entity->getEntityTypeId() === 'user') {
+     $original_target_ids = [];
+-    if ($entity->original) {
+-      foreach ($entity->original->roles as $item) {
++    // Drupal 11.2 added getOriginal(), and Drupal 12 removed the original
++    // property.
++    // @todo Call getOriginal() directly once Webform requires Drupal 11.2.
++    $original = method_exists($entity, 'getOriginal') ? $entity->getOriginal() : ($entity->original ?? NULL);
++    if ($original) {
++      foreach ($original->roles as $item) {
+         $original_target_ids[$item->target_id] = $item->target_id;
+       }
+     }
