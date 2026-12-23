@@ -44,6 +44,9 @@
             "drupal/admin_audit_trail": {
                 "Issue #3639148: Drupal 12: $account->original is removed, user update logging fails with getDisplayName() on null": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/admin_audit_trail--2026-12-23--3639148--mr-61.patch"
             },
+            "drupal/ai_search": {
+                "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (execute() signature for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-23--3584084--commit-8e0b31fb-execute-signature.patch"
+            },
             "drupal/ai_agents": {
                 "fix: #3586043 Array to string conversion in Token::doReplace() when a dynamical token value is an array (applyTokens)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_agents--2026-12-23--3586043--mr-378.patch"
             },
