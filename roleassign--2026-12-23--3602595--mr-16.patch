@@ -1,0 +1,15 @@
+diff --git a/roleassign.module b/roleassign.module
+index 5041a0d47a50149bfe8f7b44c1c7566f8f5c97bf..9440e3a87efc25f600c333934696f7cd97f51d88 100755
+--- a/roleassign.module
++++ b/roleassign.module
+@@ -192,7 +192,9 @@ function roleassign_user_presave($account) {
+     $new_roles = array_intersect($account->getRoles(), $assignable_roles);
+ 
+     if (!$account->isNew()) {
+-      $original_roles = $account->original->getRoles();
++      // Drupal 11.2 added getOriginal(), and Drupal 12 removed the property.
++      $original = method_exists($account, 'getOriginal') ? $account->getOriginal() : $account->original;
++      $original_roles = $original->getRoles();
+       $unassignable_roles = array_keys(_roleassign_get_unassignable_roles());
+       $new_roles = array_merge($new_roles, array_intersect($original_roles, $unassignable_roles));
+     }
