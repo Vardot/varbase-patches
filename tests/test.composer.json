@@ -53,6 +53,7 @@
         "drupal/linkit": "~7",
         "drupal/login_destination": "^2",
         "drupal/media_entity_instagram": "~4",
+        "drupal/media_entity_twitter": "~2",
         "drupal/moderation_sidebar": "*",
         "drupal/node_edit_protection": "~1",
         "drupal/openapi": "~2",
