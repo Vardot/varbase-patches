@@ -1,0 +1,34 @@
+diff --git a/responsive_preview.module b/responsive_preview.module
+index 3e67e2d5a950ef82af265fb257d85c54f5c67ad7..85608e3d2388acc4481fde86238b7f96112029bc 100644
+--- a/responsive_preview.module
++++ b/responsive_preview.module
+@@ -25,6 +25,29 @@ function responsive_preview_help($route_name, RouteMatchInterface $route_match)
+   }
+ }
+ 
++/**
++ * Implements hook_library_info_alter().
++ */
++function responsive_preview_library_info_alter(array &$libraries, $extension) {
++  if ($extension !== 'responsive_preview' || !isset($libraries['drupal.responsive-preview']['dependencies'])) {
++    return;
++  }
++  // Drupal 12 removed core/internal.backbone. The Toolbar module, contrib from
++  // Drupal 12, ships Backbone as toolbar/toolbar.backbone.
++  /** @var \Drupal\Core\Asset\LibraryDiscoveryInterface $library_discovery */
++  $library_discovery = \Drupal::service('library.discovery');
++  if ($library_discovery->getLibraryByName('core', 'internal.backbone')) {
++    return;
++  }
++  if (\Drupal::moduleHandler()->moduleExists('toolbar') && $library_discovery->getLibraryByName('toolbar', 'toolbar.backbone')) {
++    $dependencies = &$libraries['drupal.responsive-preview']['dependencies'];
++    $key = array_search('core/internal.backbone', $dependencies, TRUE);
++    if ($key !== FALSE) {
++      $dependencies[$key] = 'toolbar/toolbar.backbone';
++    }
++  }
++}
++
+ /**
+  * Implements hook_toolbar().
+  */
