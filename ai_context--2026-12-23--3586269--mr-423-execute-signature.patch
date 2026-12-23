@@ -1,0 +1,55 @@
+diff --git a/src/Plugin/AiFunctionCall/AiContextLoadItemsFunctionCallBase.php b/src/Plugin/AiFunctionCall/AiContextLoadItemsFunctionCallBase.php
+index e769a789cf0c01279840d96e4499f2f7a6193933..b60f77d8d87931c624d9bce57c2e1c681438835f 100644
+--- a/src/Plugin/AiFunctionCall/AiContextLoadItemsFunctionCallBase.php
++++ b/src/Plugin/AiFunctionCall/AiContextLoadItemsFunctionCallBase.php
+@@ -78,7 +78,7 @@ abstract class AiContextLoadItemsFunctionCallBase extends AiContextFunctionCallB
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     if (!$this->hasContextPermission()) {
+       $this->logger->error('AI context access denied for user @uid attempting to load context items.', [
+         '@uid' => $this->currentUser->id(),
+diff --git a/src/Plugin/AiFunctionCall/GetRelevantAiContextItems.php b/src/Plugin/AiFunctionCall/GetRelevantAiContextItems.php
+index 355cf13f497c9c2e3d0ab2e6233e6e7ca1a2485c..d7aed330b77118ee626940274f325306abdaff57 100644
+--- a/src/Plugin/AiFunctionCall/GetRelevantAiContextItems.php
++++ b/src/Plugin/AiFunctionCall/GetRelevantAiContextItems.php
+@@ -115,7 +115,7 @@ final class GetRelevantAiContextItems extends AiContextFunctionCallBase implemen
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     if (!$this->hasContextPermission()) {
+       $this->logger->error('AI context access denied for user @uid attempting to use context selection.', [
+         '@uid' => $this->currentUser->id(),
+diff --git a/src/Plugin/AiFunctionCall/ListAiContextItems.php b/src/Plugin/AiFunctionCall/ListAiContextItems.php
+index be0b801ec21f42b57bcab486ac4ec6f3c65759cc..181672a7f95458ea2ccc2e8f5f0efe713bd50275 100644
+--- a/src/Plugin/AiFunctionCall/ListAiContextItems.php
++++ b/src/Plugin/AiFunctionCall/ListAiContextItems.php
+@@ -131,7 +131,7 @@ final class ListAiContextItems extends AiContextFunctionCallBase implements Exec
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     if (!$this->hasContextPermission()) {
+       $this->logger->error('AI context access denied for user @uid attempting to list context items.', [
+         '@uid' => $this->currentUser->id(),
+diff --git a/src/Plugin/AiFunctionCall/LoadAiContextItemById.php b/src/Plugin/AiFunctionCall/LoadAiContextItemById.php
+index 59813088f59a0d641607f14f42468d5717babfa5..5c23655d1ba4345b6d377b52d5fb8480f102dec8 100644
+--- a/src/Plugin/AiFunctionCall/LoadAiContextItemById.php
++++ b/src/Plugin/AiFunctionCall/LoadAiContextItemById.php
+@@ -63,9 +63,9 @@ final class LoadAiContextItemById extends AiContextLoadItemsFunctionCallBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     @trigger_error("The 'ai_context:load_ai_context_item_by_id' function call is deprecated in ai_context:1.0.0 and is removed from ai_context:2.0.0. Use the 'ai_context:load_ai_context_items' function call instead. See https://www.drupal.org/project/ai_context/issues/3586696", E_USER_DEPRECATED);
+-    parent::execute();
++    parent::execute($object);
+   }
+ 
+ }
