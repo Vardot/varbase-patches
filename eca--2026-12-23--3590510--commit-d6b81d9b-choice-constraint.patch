@@ -1,0 +1,172 @@
+diff --git a/config/schema/eca.schema.yml b/config/schema/eca.schema.yml
+--- a/config/schema/eca.schema.yml
++++ b/config/schema/eca.schema.yml
+@@ -100,7 +100,8 @@
+       label: 'Log level'
+       constraints:
+         # @see \Drupal\Core\Logger::getLevels()
+-        Choice: [0, 1, 2, 3, 4, 5, 6, 7]
++        Choice:
++          choices: [0, 1, 2, 3, 4, 5, 6, 7]
+     documentation_domain:
+       type: string
+       label: 'Documentation domain'
+@@ -120,10 +121,11 @@
+         label: 'Enabled calculation setting'
+         constraints:
+           Choice:
+-            - bundle
+-            - field_storage
+-            - field_config
+-            - new_field_config
++            choices:
++              - bundle
++              - field_storage
++              - field_config
++              - new_field_config
+ 
+ eca.eca.*:
+   type: config_entity
+@@ -215,7 +217,8 @@
+             type: integer
+             label: 'Type'
+             constraints:
+-              Choice: [0]
++              Choice:
++                choices: [0]
+           successors:
+             type: sequence
+             label: 'Successors'
+diff --git a/modules/base/config/schema/eca_base.schema.yml b/modules/base/config/schema/eca_base.schema.yml
+--- a/modules/base/config/schema/eca_base.schema.yml
++++ b/modules/base/config/schema/eca_base.schema.yml
+@@ -376,8 +376,9 @@
+       constraints:
+         NotBlank: []
+         Choice:
+-          - array_diff
+-          - array_intersect
++          choices:
++            - array_diff
++            - array_intersect
+     result_token_name:
+       type: eca.token_name.required
+       label: 'Name of result token'
+@@ -466,12 +467,13 @@
+       constraints:
+         NotBlank: []
+         Choice:
+-          - asort
+-          - arsort
+-          - ksort
+-          - krsort
+-          - natsort
+-          - natcasesort
++          choices:
++            - asort
++            - arsort
++            - ksort
++            - krsort
++            - natsort
++            - natcasesort
+     token_name:
+       type: eca.token_name
+       label: 'Name of token'
+diff --git a/modules/config/config/schema/eca_config.schema.yml b/modules/config/config/schema/eca_config.schema.yml
+--- a/modules/config/config/schema/eca_config.schema.yml
++++ b/modules/config/config/schema/eca_config.schema.yml
+@@ -10,9 +10,10 @@
+       label: 'Sync Mode'
+       constraints:
+         Choice:
+-          - ''
+-          - 'yes'
+-          - 'no'
++          choices:
++            - ''
++            - 'yes'
++            - 'no'
+ 
+ eca.event.plugin.config:collection_info:
+   type: eca.event.plugin
+@@ -46,17 +47,19 @@
+       label: 'Sync Mode'
+       constraints:
+         Choice:
+-          - ''
+-          - 'yes'
+-          - 'no'
++          choices:
++            - ''
++            - 'yes'
++            - 'no'
+     write_mode:
+       type: string
+       label: 'Write Mode'
+       constraints:
+         Choice:
+-          - ''
+-          - 'new'
+-          - 'update'
++          choices:
++            - ''
++            - 'new'
++            - 'update'
+ 
+ eca.condition.plugin.eca_config_installer_sync_mode:
+   type: eca.condition.plugin
+diff --git a/modules/content/config/schema/eca_content.schema.yml b/modules/content/config/schema/eca_content.schema.yml
+--- a/modules/content/config/schema/eca_content.schema.yml
++++ b/modules/content/config/schema/eca_content.schema.yml
+@@ -512,8 +512,9 @@
+       label: 'Mode'
+       constraints:
+         Choice:
+-          - ids
+-          - labels
++          choices:
++            - ids
++            - labels
+ 
+ action.configuration.eca_get_entity_type_list:
+   type: mapping
+@@ -527,8 +528,9 @@
+       label: 'Mode'
+       constraints:
+         Choice:
+-          - ids
+-          - labels
++          choices:
++            - ids
++            - labels
+ 
+ action.configuration.eca_token_load_entity:
+   type: mapping
+diff --git a/modules/log/config/schema/eca_log.schema.yml b/modules/log/config/schema/eca_log.schema.yml
+--- a/modules/log/config/schema/eca_log.schema.yml
++++ b/modules/log/config/schema/eca_log.schema.yml
+@@ -10,7 +10,8 @@
+       label: 'Minimum severity'
+       constraints:
+         # @see \Drupal\Core\Logger::getLevels()
+-        Choice: [0, 1, 2, 3, 4, 5, 6, 7]
++        Choice:
++          choices: [0, 1, 2, 3, 4, 5, 6, 7]
+ 
+ action.configuration.eca_write_log_message:
+   type: mapping
+diff --git a/modules/render/config/schema/eca_render.schema.yml b/modules/render/config/schema/eca_render.schema.yml
+--- a/modules/render/config/schema/eca_render.schema.yml
++++ b/modules/render/config/schema/eca_render.schema.yml
+@@ -68,8 +68,9 @@
+       label: 'Display type'
+       constraints:
+         Choice:
+-          - display
+-          - form
++          choices:
++            - display
++            - form
+         NotBlank: []
+     weight:
+       type: weight
