@@ -1,0 +1,66 @@
+diff --git a/automatic_updates.install b/automatic_updates.install
+index 91d8d16c62943db6a958c566223672725dc76a21..2b56b19ad453c1d01a6a2cf576191ce719681d9a 100644
+--- a/automatic_updates.install
++++ b/automatic_updates.install
+@@ -34,7 +34,7 @@ function automatic_updates_requirements($phase) {
+     if (\Drupal::configFactory()->get('automatic_updates.settings')->get('unattended.level') !== CronUpdateRunner::DISABLED) {
+       $requirements['automatic_updates_cron'] = [
+         'title' => t('Cron installs updates automatically'),
+-        'severity' => RequirementSeverity::Warning->value,
++        'severity' => RequirementSeverity::Warning,
+         'value' => t('Enabled. This is NOT an officially supported feature of the Automatic Updates module at this time. Use at your own risk.'),
+       ];
+     }
+diff --git a/config/schema/automatic_updates.schema.yml b/config/schema/automatic_updates.schema.yml
+index ff20d21b0932b2368fe07473c4ecf1d9183f7993..7d9c6cd3ac3128460a57740970b5db9530af222c 100644
+--- a/config/schema/automatic_updates.schema.yml
++++ b/config/schema/automatic_updates.schema.yml
+@@ -11,13 +11,15 @@ automatic_updates.settings:
+           label: 'Method of running unattended updates'
+           constraints:
+             NotNull: []
+-            Choice: [console, web]
++            Choice:
++              choices: [console, web]
+         level:
+           type: string
+           label: 'Which level of unattended updates to perform'
+           constraints:
+             NotNull: []
+-            Choice: [disable, security, patch]
++            Choice:
++              choices: [disable, security, patch]
+     cron_port:
+       type: integer
+       label: 'Port to use for finalization sub-request'
+diff --git a/src/Validation/StatusCheckRequirements.php b/src/Validation/StatusCheckRequirements.php
+index e1327d25f6993048e270d2a081e8dfc3b2c2e1eb..e2ac5eae188ba6127bf06c116555cca84edb3256 100644
+--- a/src/Validation/StatusCheckRequirements.php
++++ b/src/Validation/StatusCheckRequirements.php
+@@ -74,7 +74,7 @@ final class StatusCheckRequirements implements ContainerInjectionInterface {
+     if (is_null($results) && $this->getMethod() === 'console') {
+       $requirements['automatic_updates_status_check_console_command_not_run'] = [
+         'title' => $this->t('Update readiness checks'),
+-        'severity' => RequirementSeverity::Error->value,
++        'severity' => RequirementSeverity::Error,
+         // @todo Link to the documentation on how to set up unattended updates
+         //   via the terminal in https://drupal.org/i/3362695.
+         'value' => $this->t('Unattended updates are configured to run via the console, but do not appear to have run recently.'),
+@@ -86,7 +86,7 @@ final class StatusCheckRequirements implements ContainerInjectionInterface {
+     if (empty($results)) {
+       $requirements['automatic_updates_status_check'] = [
+         'title' => $this->t('Update readiness checks'),
+-        'severity' => RequirementSeverity::OK->value,
++        'severity' => RequirementSeverity::OK,
+         // @todo Link "automatic updates" to documentation in
+         //   https://www.drupal.org/node/3168405.
+         'value' => $this->t('Your site is ready for automatic updates.'),
+@@ -143,7 +143,7 @@ final class StatusCheckRequirements implements ContainerInjectionInterface {
+     }
+     $requirement = [
+       'title' => $this->t('Update readiness checks'),
+-      'severity' => $severity,
++      'severity' => RequirementSeverity::from($severity),
+       'value' => $this->getFailureMessageForSeverity($severity),
+       'description' => [
+         'messages' => [
