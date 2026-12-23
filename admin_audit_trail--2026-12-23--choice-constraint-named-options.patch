@@ -1,0 +1,15 @@
+diff --git a/admin_audit_trail_logger/config/schema/admin_audit_trail_logger.schema.yml b/admin_audit_trail_logger/config/schema/admin_audit_trail_logger.schema.yml
+--- a/admin_audit_trail_logger/config/schema/admin_audit_trail_logger.schema.yml
++++ b/admin_audit_trail_logger/config/schema/admin_audit_trail_logger.schema.yml
+@@ -7,8 +7,9 @@
+       label: 'Logging mode'
+       constraints:
+         Choice:
+-          - hybrid
+-          - psr3_only
++          choices:
++            - hybrid
++            - psr3_only
+     channel:
+       type: string
+       label: 'PSR-3 logger channel'
