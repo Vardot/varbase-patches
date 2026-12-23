@@ -38,6 +38,7 @@
         "class": "Vardot\\VarbasePatches\\Plugin\\VarbasePatchesPlugin",
         "patches": {
             "drupal/moderation_sidebar": {
+                "Issue #3535150: The sidebar returns a 500 on Drupal 12: LocalTaskManager needs the YAML cache collector": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/moderation_sidebar--2026-12-23--3535150--mr-31.patch",
                 "Fix PHP 8.4 implicit-nullable deprecations in QuickTransitionForm": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/moderation_sidebar--2026-07-05--php-8.4-implicit-nullable.patch"
             },
             "drupal/persistent_login": {
