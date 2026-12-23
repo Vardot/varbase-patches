@@ -1,0 +1,42 @@
+diff --git a/src/Utils/RenderHelpers.php b/src/Utils/RenderHelpers.php
+index f2816bafbadba8d888747c6d4d0c44c2a78deed2..973ba6bc91795fcf7fea522e74acdc57cc24e1a0 100644
+--- a/src/Utils/RenderHelpers.php
++++ b/src/Utils/RenderHelpers.php
+@@ -357,9 +357,13 @@ class RenderHelpers implements RenderHelpersInterface {
+       $button['#attributes']['data-ai-review-resume'] = TRUE;
+     }
+     elseif ($runUrl !== NULL && !$running) {
++      // Written as attributes, not with Htmx::params() and Htmx::request(),
++      // which core 11.5 deprecates because htmx 4 (Drupal 12) drops them; the
++      // markup is the same.
++      // @todo Use hx-config or an htmx:config:request listener on Drupal 12.
++      $button['#attributes']['data-hx-params'] = 'none';
+       $htmx = new Htmx();
+       $htmx->post($runUrl)
+-        ->params('none')
+         ->onlyMainContent()
+         ->select('.ai-review__row')
+         ->target('closest .ai-review__row')
+@@ -1260,15 +1264,19 @@ class RenderHelpers implements RenderHelpersInterface {
+     ];
+ 
+     if ($runUrl !== NULL) {
++      // Written as attributes, not with Htmx::params() and Htmx::request(),
++      // which core 11.5 deprecates because htmx 4 (Drupal 12) drops them; the
++      // markup is the same.
++      // @todo Use hx-config or an htmx:config:request listener on Drupal 12.
++      $build['#attributes']['data-hx-params'] = 'none';
++      $build['#attributes']['data-hx-request'] = '{"timeout":180000}';
+       $htmx = new Htmx();
+       $htmx->post($runUrl)
+         ->trigger('ai-review:run')
+-        ->params('none')
+         ->onlyMainContent()
+         ->select('.ai-review-panel__row')
+         ->target('closest .ai-review-panel__row')
+-        ->swap('outerHTML')
+-        ->request(['timeout' => 180000]);
++        ->swap('outerHTML');
+       $htmx->applyTo($build);
+ 
+       // Htmx::urlValue() collects the generated URL into a CacheableMetadata,
