@@ -108,6 +108,9 @@
             "drupal/altcha": {
                 "Issue #3617117: Automated Drupal 12 compatibility fixes for altcha 2.0.x-dev (Choice constraint named options, for ALTCHA 1.2.2)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/altcha--2026-12-23--3617117--mr-38-choice-constraint-1.2.2.patch"
             },
+            "drupal/admin_audit_trail": {
+                "Drupal 12: pass the Choice constraint options of the config schema as named options (upstream issue to be filed)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/admin_audit_trail--2026-12-23--choice-constraint-named-options.patch"
+            },
             "drupal/block_class": {
                 "Issue #3493849: Argument #1 ($array) must be of type array, string given": "https://www.drupal.org/files/issues/2025-01-28/fix-array-merge-type-error-block-class-3493849-6.patch"
             },
