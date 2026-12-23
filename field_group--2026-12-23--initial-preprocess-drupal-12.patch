@@ -1,0 +1,156 @@
+diff --git a/field_group.module b/field_group.module
+index 5c795c2..13a4868 100644
+--- a/field_group.module
++++ b/field_group.module
+@@ -17,6 +17,7 @@ use Drupal\Core\Routing\RouteMatchInterface;
+ use Drupal\ds\Ds;
+ use Drupal\field_group\Element\VerticalTabs;
+ use Drupal\field_group\FormatterHelper;
++use Drupal\field_group\Theme\FieldGroupPreprocess;
+ 
+ /**
+  * Implements hook_help().
+@@ -90,11 +91,13 @@ function field_group_theme() {
+       'render element' => 'element',
+       'template' => 'horizontal-tabs',
+       'file' => 'templates/theme.inc',
++      'initial preprocess' => FieldGroupPreprocess::class . ':preprocessHorizontalTabs',
+     ],
+     'field_group_html_element' => [
+       'render element' => 'element',
+       'template' => 'field-group-html-element',
+       'file' => 'templates/theme.inc',
++      'initial preprocess' => FieldGroupPreprocess::class . ':preprocessFieldGroupHtmlElement',
+     ],
+   ];
+ }
+diff --git a/modules/field_group_accordion/field_group_accordion.module b/modules/field_group_accordion/field_group_accordion.module
+index 9d38c16..6979cbb 100644
+--- a/modules/field_group_accordion/field_group_accordion.module
++++ b/modules/field_group_accordion/field_group_accordion.module
+@@ -5,6 +5,8 @@
+  * Module file for field_group_accordion.
+  */
+ 
++use Drupal\field_group_accordion\Theme\FieldGroupAccordionPreprocess;
++
+ /**
+  * Implements hook_theme().
+  */
+@@ -14,11 +16,13 @@ function field_group_accordion_theme() {
+       'render element' => 'element',
+       'template' => 'field-group-accordion-item',
+       'file' => 'templates/theme.inc',
++      'initial preprocess' => FieldGroupAccordionPreprocess::class . ':preprocessFieldGroupAccordionItem',
+     ],
+     'field_group_accordion' => [
+       'render element' => 'element',
+       'template' => 'field-group-accordion',
+       'file' => 'templates/theme.inc',
++      'initial preprocess' => FieldGroupAccordionPreprocess::class . ':preprocessFieldGroupAccordion',
+     ],
+   ];
+ }
+diff --git a/modules/field_group_accordion/src/Theme/FieldGroupAccordionPreprocess.php b/modules/field_group_accordion/src/Theme/FieldGroupAccordionPreprocess.php
+new file mode 100644
+index 0000000..1de94c4
+--- /dev/null
++++ b/modules/field_group_accordion/src/Theme/FieldGroupAccordionPreprocess.php
+@@ -0,0 +1,47 @@
++<?php
++
++namespace Drupal\field_group_accordion\Theme;
++
++use Drupal\Core\Template\Attribute;
++
++/**
++ * Initial preprocess callbacks for the Field Group Accordion templates.
++ *
++ * Drupal 12 no longer calls template_preprocess_HOOK() functions.
++ */
++class FieldGroupAccordionPreprocess {
++
++  /**
++   * Prepares variables for fieldgroup accordion templates.
++   *
++   * @param array $variables
++   *   An associative array containing the element.
++   */
++  public function preprocessFieldGroupAccordion(array &$variables): void {
++    $element = $variables['element'];
++    $variables['children'] = (!empty($element['#children'])) ? $element['#children'] : '';
++  }
++
++  /**
++   * Prepares variables for fieldgroup accordion item templates.
++   *
++   * @param array $variables
++   *   An associative array containing the element.
++   */
++  public function preprocessFieldGroupAccordionItem(array &$variables): void {
++    $element = $variables['element'];
++
++    if (!empty($element['#title'])) {
++      $variables['title'] = $element['#title'];
++    }
++
++    if (!empty($element['#description'])) {
++      $variables['description'] = $element['#description'];
++    }
++
++    $variables['open'] = $element['#open'];
++    $variables['label_attributes'] = new Attribute();
++    $variables['children'] = (!empty($element['#children'])) ? $element['#children'] : '';
++  }
++
++}
+diff --git a/src/Theme/FieldGroupPreprocess.php b/src/Theme/FieldGroupPreprocess.php
+new file mode 100644
+index 0000000..1b119d6
+--- /dev/null
++++ b/src/Theme/FieldGroupPreprocess.php
+@@ -0,0 +1,44 @@
++<?php
++
++namespace Drupal\field_group\Theme;
++
++/**
++ * Initial preprocess callbacks for the Field Group templates.
++ *
++ * Drupal 12 no longer calls template_preprocess_HOOK() functions.
++ */
++class FieldGroupPreprocess {
++
++  /**
++   * Prepares variables for horizontal tabs templates.
++   *
++   * @param array $variables
++   *   An associative array containing the element.
++   */
++  public function preprocessHorizontalTabs(array &$variables): void {
++    $element = $variables['element'];
++    $variables['children'] = (!empty($element['#children'])) ? $element['#children'] : '';
++  }
++
++  /**
++   * Prepares variables for fieldgroup html element templates.
++   *
++   * @param array $variables
++   *   An associative array containing the element.
++   */
++  public function preprocessFieldGroupHtmlElement(array &$variables): void {
++    $element = $variables['element'];
++
++    if (!empty($element['#title']) && !empty($element['#title_element'])) {
++      $variables['title_element'] = $element['#title_element'];
++      $variables['title'] = $element['#title'];
++      $variables['title_attributes'] = $element['#title_attributes'];
++    }
++
++    $variables['collapsible'] = (!empty($element['#effect']) && $element['#effect'] !== 'none');
++    $variables['wrapper_element'] = $element['#wrapper_element'];
++    $variables['attributes'] = $element['#attributes'];
++    $variables['children'] = (!empty($element['#children'])) ? $element['#children'] : '';
++  }
++
++}
