@@ -67,6 +67,7 @@
         "drupal/layout_builder_perms": "~2",
         "drupal/layout_library": "~1",
         "drupal/login_destination": "^2",
+        "drupal/media_entity_instagram": "~4",
         "drupal/node_edit_protection": "~1",
         "drupal/openapi": "~2",
         "drupal/openapi_ui": "~1",
