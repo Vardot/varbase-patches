@@ -1,0 +1,786 @@
+diff --git a/includes/webform.theme.template.inc b/includes/webform.theme.template.inc
+index 913b147..b342f54 100644
+--- a/includes/webform.theme.template.inc
++++ b/includes/webform.theme.template.inc
+@@ -73,7 +73,17 @@ function template_preprocess_webform_help(array &$variables) {
+  *     Properties used: #action, #method, #attributes, #webform_children.
+  */
+ function template_preprocess_webform(array &$variables) {
+-  template_preprocess_form($variables);
++  // Drupal 12 removes the procedural template_preprocess_form() and moves its
++  // body to Drupal\Core\Form\FormPreprocess::preprocessForm(), registered as a
++  // service under its own class name. Without this, none of the variables the
++  // template needs are set and a webform renders as an empty form element.
++  if (function_exists('template_preprocess_form')) {
++    template_preprocess_form($variables);
++  }
++  else {
++    \Drupal::service('Drupal\Core\Form\FormPreprocess')
++      ->preprocessForm($variables);
++  }
+ }
+ 
+ /**
+diff --git a/modules/webform_cards/src/Hook/WebformCardsHooks.php b/modules/webform_cards/src/Hook/WebformCardsHooks.php
+index 1b0bb03..72d374a 100644
+--- a/modules/webform_cards/src/Hook/WebformCardsHooks.php
++++ b/modules/webform_cards/src/Hook/WebformCardsHooks.php
+@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\Url;
+ use Drupal\webform\Utility\WebformArrayHelper;
+ use Drupal\webform\WebformInterface;
++use Drupal\webform_cards\Theme\WebformCardsPreprocess;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+ use Drupal\Core\Hook\Attribute\Hook;
+ 
+@@ -229,7 +230,12 @@ class WebformCardsHooks {
+    */
+   #[Hook('theme')]
+   public function theme() {
+-    $info = ['webform_card' => ['render element' => 'element']];
++    $info = [
++      'webform_card' => [
++        'render element' => 'element',
++        'initial preprocess' => WebformCardsPreprocess::class . ':preprocessWebformCard',
++      ],
++    ];
+     return $info;
+   }
+ 
+diff --git a/modules/webform_cards/src/Theme/WebformCardsPreprocess.php b/modules/webform_cards/src/Theme/WebformCardsPreprocess.php
+new file mode 100644
+index 0000000..651dec0
+--- /dev/null
++++ b/modules/webform_cards/src/Theme/WebformCardsPreprocess.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace Drupal\webform_cards\Theme;
++
++/**
++ * Initial preprocess callbacks for the theme hooks of this module.
++ *
++ * Drupal 12 no longer discovers template_preprocess_HOOK() functions, so each
++ * hook declares one of these methods as its 'initial preprocess'.
++ *
++ * @see https://www.drupal.org/node/3549500
++ */
++class WebformCardsPreprocess {
++
++  /**
++   * Prepares variables for the template_preprocess_webform_card hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessWebformCard(array &$variables): void {
++    template_preprocess_webform_card($variables);
++  }
++
++}
+diff --git a/modules/webform_cards/tests/modules/webform_cards_test/src/Hook/WebformCardsTestHooks.php b/modules/webform_cards/tests/modules/webform_cards_test/src/Hook/WebformCardsTestHooks.php
+index 4dece11..db3f33a 100644
+--- a/modules/webform_cards/tests/modules/webform_cards_test/src/Hook/WebformCardsTestHooks.php
++++ b/modules/webform_cards/tests/modules/webform_cards_test/src/Hook/WebformCardsTestHooks.php
+@@ -3,6 +3,7 @@
+ namespace Drupal\webform_cards_test\Hook;
+ 
+ use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\webform_cards_test\Theme\WebformCardsTestPreprocess;
+ 
+ /**
+  * Hook implementations for webform_cards_test.
+@@ -16,6 +17,7 @@ class WebformCardsTestHooks {
+   public function theme() {
+     $info = [
+       'webform_progress__test_cards_progress_custom' => [
++        'initial preprocess' => WebformCardsTestPreprocess::class . ':preprocessWebformProgressTestCardsProgressCustom',
+         'variables' => [
+           'webform' => NULL,
+           'webform_submission' => NULL,
+diff --git a/modules/webform_cards/tests/modules/webform_cards_test/src/Theme/WebformCardsTestPreprocess.php b/modules/webform_cards/tests/modules/webform_cards_test/src/Theme/WebformCardsTestPreprocess.php
+new file mode 100644
+index 0000000..2b5b326
+--- /dev/null
++++ b/modules/webform_cards/tests/modules/webform_cards_test/src/Theme/WebformCardsTestPreprocess.php
+@@ -0,0 +1,23 @@
++<?php
++
++namespace Drupal\webform_cards_test\Theme;
++
++use Drupal\webform\Theme\WebformPreprocess;
++
++/**
++ * Initial preprocess callbacks for webform_cards_test theme hooks.
++ */
++class WebformCardsTestPreprocess {
++
++  /**
++   * Prepares variables for webform 'wizard' progress templates.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessWebformProgressTestCardsProgressCustom(array &$variables): void {
++    (new WebformPreprocess())->preprocessWebformProgress($variables);
++    _template_preprocess_webform_progress($variables);
++  }
++
++}
+diff --git a/modules/webform_example_composite/src/Hook/WebformExampleCompositeHooks.php b/modules/webform_example_composite/src/Hook/WebformExampleCompositeHooks.php
+index d5b2fba..0cf324d 100644
+--- a/modules/webform_example_composite/src/Hook/WebformExampleCompositeHooks.php
++++ b/modules/webform_example_composite/src/Hook/WebformExampleCompositeHooks.php
+@@ -3,6 +3,7 @@
+ namespace Drupal\webform_example_composite\Hook;
+ 
+ use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\webform_example_composite\Theme\WebformExampleCompositePreprocess;
+ 
+ /**
+  * Hook implementations for webform_example_composite.
+@@ -14,7 +15,12 @@ class WebformExampleCompositeHooks {
+    */
+   #[Hook('theme')]
+   public function theme() {
+-    return ['webform_example_composite' => ['render element' => 'element']];
++    return [
++      'webform_example_composite' => [
++        'render element' => 'element',
++        'initial preprocess' => WebformExampleCompositePreprocess::class . ':preprocessWebformExampleComposite',
++      ],
++    ];
+   }
+ 
+ }
+diff --git a/modules/webform_example_composite/src/Theme/WebformExampleCompositePreprocess.php b/modules/webform_example_composite/src/Theme/WebformExampleCompositePreprocess.php
+new file mode 100644
+index 0000000..affa0bf
+--- /dev/null
++++ b/modules/webform_example_composite/src/Theme/WebformExampleCompositePreprocess.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace Drupal\webform_example_composite\Theme;
++
++/**
++ * Initial preprocess callbacks for the theme hooks of this module.
++ *
++ * Drupal 12 no longer discovers template_preprocess_HOOK() functions, so each
++ * hook declares one of these methods as its 'initial preprocess'.
++ *
++ * @see https://www.drupal.org/node/3549500
++ */
++class WebformExampleCompositePreprocess {
++
++  /**
++   * Prepares variables for the template_preprocess_webform_example_composite hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessWebformExampleComposite(array &$variables): void {
++    template_preprocess_webform_example_composite($variables);
++  }
++
++}
+diff --git a/modules/webform_share/src/Hook/WebformShareHooks.php b/modules/webform_share/src/Hook/WebformShareHooks.php
+index c5f2e5c..bebf92e 100644
+--- a/modules/webform_share/src/Hook/WebformShareHooks.php
++++ b/modules/webform_share/src/Hook/WebformShareHooks.php
+@@ -5,6 +5,7 @@ namespace Drupal\webform_share\Hook;
+ use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\webform\WebformInterface;
++use Drupal\webform_share\Theme\WebformSharePreprocess;
+ use Drupal\webform_share\WebformShareHelper;
+ use Drupal\webform_share\WebformSharePreRender;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+@@ -157,15 +158,19 @@ class WebformShareHooks {
+           // output is as simple as possible.
+       'html__webform_share' => [
+         'render element' => 'html',
++        'initial preprocess' => WebformSharePreprocess::class . ':preprocessHtmlWebformShare',
+       ],
+       'page__webform_share' => [
+         'render element' => 'page',
++        'initial preprocess' => WebformSharePreprocess::class . ':preprocessPageWebformShare',
+       ],
+       'webform_share_iframe' => [
+         'render element' => 'element',
++        'initial preprocess' => WebformSharePreprocess::class . ':preprocessWebformShareIframe',
+       ],
+       'webform_share_script' => [
+         'render element' => 'element',
++        'initial preprocess' => WebformSharePreprocess::class . ':preprocessWebformShareScript',
+       ],
+     ];
+   }
+diff --git a/modules/webform_share/src/Theme/WebformSharePreprocess.php b/modules/webform_share/src/Theme/WebformSharePreprocess.php
+new file mode 100644
+index 0000000..cfa529d
+--- /dev/null
++++ b/modules/webform_share/src/Theme/WebformSharePreprocess.php
+@@ -0,0 +1,55 @@
++<?php
++
++namespace Drupal\webform_share\Theme;
++
++/**
++ * Initial preprocess callbacks for the theme hooks of this module.
++ *
++ * Drupal 12 no longer discovers template_preprocess_HOOK() functions, so each
++ * hook declares one of these methods as its 'initial preprocess'.
++ *
++ * @see https://www.drupal.org/node/3549500
++ */
++class WebformSharePreprocess {
++
++  /**
++   * Prepares variables for the template_preprocess_html__webform_share hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessHtmlWebformShare(array &$variables): void {
++    template_preprocess_html__webform_share($variables);
++  }
++
++  /**
++   * Prepares variables for the template_preprocess_page__webform_share hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessPageWebformShare(array &$variables): void {
++    template_preprocess_page__webform_share($variables);
++  }
++
++  /**
++   * Prepares variables for the template_preprocess_webform_share_iframe hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessWebformShareIframe(array &$variables): void {
++    template_preprocess_webform_share_iframe($variables);
++  }
++
++  /**
++   * Prepares variables for the template_preprocess_webform_share_script hook.
++   *
++   * @param array $variables
++   *   The template variables.
++   */
++  public function preprocessWebformShareScript(array &$variables): void {
++    template_preprocess_webform_share_script($variables);
++  }
++
++}
+diff --git a/modules/webform_share/webform_share.module b/modules/webform_share/webform_share.module
+index 3818fc9..4af74ba 100644
+--- a/modules/webform_share/webform_share.module
++++ b/modules/webform_share/webform_share.module
+@@ -104,7 +104,15 @@ function template_preprocess_html__webform_share(&$variables) {
+   // Make sure the variables are preprocessed.
+   // @see template_preprocess_page()
+   if (!isset($variables['page'])) {
+-    template_preprocess_html($variables);
++    // Drupal 12 removes the procedural template_preprocess_html(); its body
++    // moved to Drupal\Core\Theme\ThemePreprocess::preprocessHtml().
++    if (function_exists('template_preprocess_html')) {
++      template_preprocess_html($variables);
++    }
++    else {
++      \Drupal::service('Drupal\Core\Theme\ThemePreprocess')
++        ->preprocessHtml($variables);
++    }
+   }
+ 
+   /** @var \Drupal\webform\WebformInterface $webform */
+@@ -150,7 +158,15 @@ function template_preprocess_page__webform_share(&$variables) {
+   // Make sure the variables are preprocessed.
+   // @see template_preprocess_page()
+   if (!isset($variables['base_path'])) {
+-    template_preprocess_page($variables);
++    // Drupal 12 removes the procedural template_preprocess_page(); its body
++    // moved to Drupal\Core\Theme\ThemePreprocess::preprocessPage().
++    if (function_exists('template_preprocess_page')) {
++      template_preprocess_page($variables);
++    }
++    else {
++      \Drupal::service('Drupal\Core\Theme\ThemePreprocess')
++        ->preprocessPage($variables);
++    }
+   }
+ }
+ 
+diff --git a/src/Hook/WebformThemeHooks.php b/src/Hook/WebformThemeHooks.php
+index fedab48..08dac05 100644
+--- a/src/Hook/WebformThemeHooks.php
++++ b/src/Hook/WebformThemeHooks.php
+@@ -3,6 +3,7 @@
+ namespace Drupal\webform\Hook;
+ 
+ use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\webform\Theme\WebformPreprocess;
+ use Drupal\webform\Utility\WebformElementHelper;
+ 
+ /**
+@@ -304,9 +305,17 @@ class WebformThemeHooks {
+       ],
+     ];
+     // Since any rendering of a webform is going to require 'webform.theme.inc'
+-    // we are going to just add it to every template.
+-    foreach ($info as &$template) {
++    // we are going to just add it to every template. Drupal 12 removes that
++    // 'file' mechanism, so also declare an 'initial preprocess' callback
++    // wherever WebformPreprocess carries one: on Drupal 12 that is what loads
++    // the file and runs the preprocess, and on 10.3 the unknown key is
++    // ignored.
++    foreach ($info as $hook => &$template) {
+       $template['file'] = 'includes/webform.theme.template.inc';
++      $method = 'preprocess' . str_replace(' ', '', ucwords(str_replace('_', ' ', $hook)));
++      if (method_exists(WebformPreprocess::class, $method)) {
++        $template['initial preprocess'] = WebformPreprocess::class . ':' . $method;
++      }
+     }
+     return $info;
+   }
+diff --git a/src/Theme/WebformPreprocess.php b/src/Theme/WebformPreprocess.php
+new file mode 100644
+index 0000000..37b8cfe
+--- /dev/null
++++ b/src/Theme/WebformPreprocess.php
+@@ -0,0 +1,369 @@
++<?php
++
++namespace Drupal\webform\Theme;
++
++/**
++ * Initial preprocess callbacks for webform's theme hooks.
++ *
++ * Drupal 12 removes the theme hook 'includes' mechanism, so the file that
++ * holds webform's template_preprocess_*() functions is no longer loaded and
++ * those functions are never discovered. Declaring a method here as a theme
++ * hook's 'initial preprocess' loads that file and calls the function, which
++ * keeps one implementation of each preprocess rather than two.
++ *
++ * @see \Drupal\webform\Hook\WebformThemeHooks::theme()
++ * @see https://www.drupal.org/node/3549500
++ */
++class WebformPreprocess {
++
++  /**
++   * Prepares variables for webform help templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformHelp(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_help($variables);
++  }
++
++  /**
++   * Prepares variables for webform templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebform(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform($variables);
++  }
++
++  /**
++   * Prepares variables for webform actions templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformActions(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_actions($variables);
++  }
++
++  /**
++   * Prepares variables for webform confirmation templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformConfirmation(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_confirmation($variables);
++  }
++
++  /**
++   * Prepares variables for webform submission navigation templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformSubmissionNavigation(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_submission_navigation($variables);
++  }
++
++  /**
++   * Prepares variables for webform submission templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformSubmission(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_submission($variables);
++  }
++
++  /**
++   * Prepares variables for webform submission data templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformSubmissionData(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_submission_data($variables);
++  }
++
++  /**
++   * Prepares variables for webform submission information templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformSubmissionInformation(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_submission_information($variables);
++  }
++
++  /**
++   * Prepares variables for webform codemirror templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCodemirror(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_codemirror($variables);
++  }
++
++  /**
++   * Prepares variables for webform element base html templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementBaseHtml(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_base_html($variables);
++  }
++
++  /**
++   * Prepares variables for webform element base text templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementBaseText(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_base_text($variables);
++  }
++
++  /**
++   * Prepares variables for webform progress templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformProgress(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_progress($variables);
++  }
++
++  /**
++   * Prepares variables for webform progress bar templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformProgressBar(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_progress_bar($variables);
++  }
++
++  /**
++   * Prepares variables for webform progress tracker templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformProgressTracker(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_progress_tracker($variables);
++  }
++
++  /**
++   * Prepares variables for webform message templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformMessage(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_message($variables);
++  }
++
++  /**
++   * Prepares variables for webform html editor markup templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformHtmlEditorMarkup(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_html_editor_markup($variables);
++  }
++
++  /**
++   * Prepares variables for webform horizontal rule templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformHorizontalRule(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_horizontal_rule($variables);
++  }
++
++  /**
++   * Prepares variables for webform section templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformSection(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_section($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite address templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeAddress(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_address($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite contact templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeContact(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_contact($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite link templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeLink(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_link($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite location templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeLocation(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_location($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite name templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeName(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_name($variables);
++  }
++
++  /**
++   * Prepares variables for webform composite telephone templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformCompositeTelephone(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_composite_telephone($variables);
++  }
++
++  /**
++   * Prepares variables for webform element help templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementHelp(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_help($variables);
++  }
++
++  /**
++   * Prepares variables for webform element more templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementMore(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_more($variables);
++  }
++
++  /**
++   * Prepares variables for webform element managed file templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementManagedFile(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_managed_file($variables);
++  }
++
++  /**
++   * Prepares variables for webform element audio file templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementAudioFile(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_audio_file($variables);
++  }
++
++  /**
++   * Prepares variables for webform element document file templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementDocumentFile(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_document_file($variables);
++  }
++
++  /**
++   * Prepares variables for webform element image file templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementImageFile(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_image_file($variables);
++  }
++
++  /**
++   * Prepares variables for webform element video file templates.
++   *
++   * @param array $variables
++   *   An associative array containing the properties of the element.
++   */
++  public function preprocessWebformElementVideoFile(array &$variables): void {
++    $this->loadPreprocessFunctions();
++    template_preprocess_webform_element_video_file($variables);
++  }
++
++  /**
++   * Loads the file that defines the template_preprocess_*() functions.
++   */
++  protected function loadPreprocessFunctions(): void {
++    if (!function_exists('template_preprocess_webform')) {
++      include_once __DIR__ . '/../../includes/webform.theme.template.inc';
++    }
++  }
++
++}
+diff --git a/tests/src/Kernel/WebformInitialPreprocessTest.php b/tests/src/Kernel/WebformInitialPreprocessTest.php
+new file mode 100644
+index 0000000..4ee340d
+--- /dev/null
++++ b/tests/src/Kernel/WebformInitialPreprocessTest.php
+@@ -0,0 +1,56 @@
++<?php
++
++namespace Drupal\Tests\webform\Kernel;
++
++use Drupal\KernelTests\KernelTestBase;
++
++/**
++ * Tests that every webform theme hook declares an 'initial preprocess'.
++ *
++ * Drupal 12 no longer loads theme hook files or discovers
++ * template_preprocess_HOOK() functions, so a hook without 'initial preprocess'
++ * silently loses its preprocessing.
++ *
++ * @group webform
++ */
++class WebformInitialPreprocessTest extends KernelTestBase {
++
++  /**
++   * {@inheritdoc}
++   */
++  protected static $modules = [
++    'system',
++    'user',
++    'webform',
++    'webform_cards',
++    'webform_example_composite',
++    'webform_share',
++  ];
++
++  /**
++   * Tests theme hooks with a template_preprocess function.
++   */
++  public function testInitialPreprocess(): void {
++    require_once $this->root . '/' . \Drupal::service('extension.path.resolver')->getPath('module', 'webform') . '/includes/webform.theme.template.inc';
++
++    $module_handler = \Drupal::moduleHandler();
++    $checked = 0;
++    foreach (static::$modules as $module) {
++      if (!str_starts_with($module, 'webform')) {
++        continue;
++      }
++      $hooks = $module_handler->invoke($module, 'theme', [[], 'module', $module, '']) ?? [];
++      foreach ($hooks as $hook => $info) {
++        if (!function_exists('template_preprocess_' . $hook)) {
++          continue;
++        }
++        $this->assertNotEmpty($info['initial preprocess'] ?? NULL, "Theme hook $hook in $module declares 'initial preprocess'.");
++        [$class, $method] = explode(':', $info['initial preprocess']);
++        $this->assertTrue(method_exists($class, $method), "$class::$method exists.");
++        $checked++;
++      }
++    }
++    $this->assertGreaterThan(30, $checked);
++  }
++
++}
