@@ -217,6 +217,9 @@
             "drupal/scheduler": {
                 "Issue #3596057: Support attribute discovery in SchedulerPluginManager": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/scheduler--2026-12-22--3596057--mr-303.patch"
             },
+            "drupal/taxonomy_manager": {
+                "Issue #3610451: Automated Drupal 12 compatibility fixes for taxonomy_manager 2.0.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/taxonomy_manager--2026-12-23--3610451--mr-91.patch"
+            },
             "drupal/webform": {
                 "Issue #3618362: Align definitions of getSortedDefinitions and getGroupedDefinitions with core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618362--mr-928.patch",
                 "Issue #3618665: webform_submission.exporter injects plugin.manager.archiver, which Drupal 12 removes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618665--mr-929.patch",
