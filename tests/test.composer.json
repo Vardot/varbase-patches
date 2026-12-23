@@ -40,6 +40,7 @@
         "drupal/ctools": "~4",
         "drupal/dropzonejs": "~2",
         "drupal/ds": "~3",
+        "drupal/editoria11y": "~3.0",
         "drupal/embed": "~1",
         "drupal/entity": "~1",
         "drupal/entity_clone": "~2",
