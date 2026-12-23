@@ -1,0 +1,17 @@
+diff --git a/js/autosave_form.js b/js/autosave_form.js
+index 664b55b301d320b736280d0a3a42d8a9bc74a0c8..dc69bb4eb5de17877ef9766a8c135c91bdc35e2e 100644
+--- a/js/autosave_form.js
++++ b/js/autosave_form.js
+@@ -381,8 +381,10 @@
+             }
+           });
+ 
+-        // Add change handlers to any CKEditor instances.
+-        if (typeof CKEDITOR !== "undefined") {
++        // Add change handlers to any CKEditor 4 instances. CKEditor 5 in
++        // Drupal 12 also defines a CKEDITOR global, but without the CKEditor 4
++        // API, so check for that API.
++        if (typeof CKEDITOR !== "undefined" && typeof CKEDITOR.on === "function") {
+           CKEDITOR.on("instanceCreated", function (event) {
+             event.editor.on("change", function (event) {
+               // Handle CKEditor change events.
