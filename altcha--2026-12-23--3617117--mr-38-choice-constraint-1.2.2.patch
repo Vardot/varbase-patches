@@ -1,0 +1,59 @@
+diff --git a/config/schema/altcha.schema.yml b/config/schema/altcha.schema.yml
+--- a/config/schema/altcha.schema.yml
++++ b/config/schema/altcha.schema.yml
+@@ -7,9 +7,10 @@
+       label: 'Integration type'
+       constraints:
+         Choice:
+-          - self_hosted
+-          - saas_api
+-          - sentinel_api
++          choices:
++            - self_hosted
++            - saas_api
++            - sentinel_api
+     saas_api_key:
+       type: string
+       label: 'SaaS API key'
+@@ -22,8 +23,9 @@
+       label: 'SaaS API region'
+       constraints:
+         Choice:
+-          - eu
+-          - us
++          choices:
++            - eu
++            - us
+     sentinel_api_url:
+       type: string
+       label: 'Sentinel base URL'
+@@ -49,10 +51,11 @@
+       label: 'Auto verification'
+       constraints:
+         Choice:
+-          - off
+-          - onfocus
+-          - onload
+-          - onsubmit
++          choices:
++            - off
++            - onfocus
++            - onload
++            - onsubmit
+     max_number:
+       type: integer
+       label: 'Complexity'
+@@ -86,9 +89,10 @@
+       label: 'Floating mode'
+       constraints:
+         Choice:
+-          - auto
+-          - top
+-          - bottom
++          choices:
++            - auto
++            - top
++            - bottom
+     floating_anchor:
+       type: string
+       label: 'Floating anchor'
