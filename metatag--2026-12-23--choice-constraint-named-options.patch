@@ -1,0 +1,27 @@
+diff --git a/metatag_custom_tags/config/schema/metatag_custom_tags.metatag_custom_tag.schema.yml b/metatag_custom_tags/config/schema/metatag_custom_tags.metatag_custom_tag.schema.yml
+--- a/metatag_custom_tags/config/schema/metatag_custom_tags.metatag_custom_tag.schema.yml
++++ b/metatag_custom_tags/config/schema/metatag_custom_tags.metatag_custom_tag.schema.yml
+@@ -16,16 +16,18 @@
+       label: 'Element of the HTML tag. e.g. meta, link, etc.'
+       constraints:
+         Choice:
+-          - meta
+-          - link
++          choices:
++            - meta
++            - link
+     htmlValueAttribute:
+       type: string
+       label: 'The name of the html value attribute. e.g. content, href, charset, etc.'
+       constraints:
+         Choice:
+-          - content
+-          - charset
+-          - href
++          choices:
++            - content
++            - charset
++            - href
+     attributes:
+       type: sequence
+       label: 'Additional attributes'
