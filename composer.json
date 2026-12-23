@@ -233,7 +233,8 @@
                 "Issue #3594523: Automated Drupal 12 compatibility fixes for access_unpublished 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/access_unpublished--2026-12-22--3594523--mr-55--commit-012ca8e.patch"
             },
             "drupal/consumers": {
-                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch"
+                "Issue #3592591: Drupal 12 readiness: ConsumerListBuilder::getOperations() needs the new ?CacheableMetadata parameter": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-22--3592591--mr-29.patch",
+                "Issue #3610997: Consumer::preSave() reads the deprecated original property": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/consumers--2026-12-23--3610997--mr-35.patch"
             },
             "drupal/eca_metatag": {
                 "Issue #3541626: Drupal 12: execute() of the actions is not compatible with ExecutableInterface": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_metatag--2026-12-22--3541626--mr-4.patch"
