@@ -52,6 +52,7 @@
         "drupal/eca_vbo": "~2",
         "drupal/eca_webform": "2.0.x-dev#c3443fafd64128ec629e4ac971ca384b8315f47a",
         "drupal/edit_media_modal": "~2",
+        "drupal/editoria11y": "~3.0",
         "drupal/embed": "~1",
         "drupal/entity": "~1",
         "drupal/entity_clone": "~2",
