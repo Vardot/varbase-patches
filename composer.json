@@ -88,6 +88,9 @@
             "drupal/paragraphs_previewer": {
                 "Issue #2904917: Make paragraph previewer work with new UI/UX improvement patch": "https://www.drupal.org/files/issues/2019-02-20/2904917-8.patch"
             },
+            "drupal/revision_log_default": {
+                "Issue #3602552: Automated Drupal 12 compatibility fixes for revision_log_default 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/revision_log_default--2026-12-23--3602552--mr-6.patch"
+            },
             "drupal/redirect": {
                 "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },
