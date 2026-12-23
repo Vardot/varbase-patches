@@ -1,0 +1,29 @@
+diff --git a/src/Controller/ModerationSidebarController.php b/src/Controller/ModerationSidebarController.php
+index 36aec84a96635cfe8683e58bf59dfd13e361ae98..676ff4d8e3c26896f68311239a575cdb9f79e0b7 100644
+--- a/src/Controller/ModerationSidebarController.php
++++ b/src/Controller/ModerationSidebarController.php
+@@ -105,7 +105,7 @@ class ModerationSidebarController extends ControllerBase {
+     $fake_request_stack->push($request);
+     $route_match = new CurrentRouteMatch($fake_request_stack);
+ 
+-    $local_task_manager = new LocalTaskManager(
++    $local_task_manager_arguments = [
+       $container->get('http_kernel.controller.argument_resolver'),
+       $fake_request_stack,
+       $route_match,
+@@ -114,8 +114,13 @@ class ModerationSidebarController extends ControllerBase {
+       $container->get('cache.discovery'),
+       $container->get('language_manager'),
+       $container->get('access_manager'),
+-      $container->get('current_user')
+-    );
++      $container->get('current_user'),
++    ];
++    // Drupal 11.5 added the YAML cache collector, and Drupal 12 requires it.
++    if ($container->has('local_task.yaml_cache_collector')) {
++      $local_task_manager_arguments[] = $container->get('local_task.yaml_cache_collector');
++    }
++    $local_task_manager = new LocalTaskManager(...$local_task_manager_arguments);
+ 
+     return new static(
+       $moderation_info,
