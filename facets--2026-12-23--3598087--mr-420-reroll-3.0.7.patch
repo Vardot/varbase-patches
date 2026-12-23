@@ -1,0 +1,3917 @@
+diff --git a/facets.info.yml b/facets.info.yml
+index 8a6844e..541ffa8 100644
+--- a/facets.info.yml
++++ b/facets.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Facets'
+ type: module
+ description: 'Faceted search interfaces that can be used on Search API searchers.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ configure: entity.facets_facet.collection
+ test_dependencies:
+diff --git a/facets.install b/facets.install
+index fdc8355..b67a42f 100644
+--- a/facets.install
++++ b/facets.install
+@@ -194,7 +194,7 @@ function facets_update_8008() {
+   foreach ($config_factory->listAll('facets.facet.') as $facet_config_name) {
+     $facet = $config_factory->getEditable($facet_config_name);
+     $facet->set('hierarchy', ['type' => 'taxonomy', 'config' => []]);
+-    $facet->save(TRUE);
++    $facet->save();
+   }
+ }
+ 
+diff --git a/facets.module b/facets.module
+index 42df897..685d267 100644
+--- a/facets.module
++++ b/facets.module
+@@ -5,77 +5,33 @@
+  * Contains facets.module.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\facets\Hook\FacetsHooks;
+ use Drupal\Component\Utility\DeprecationHelper;
+-use Drupal\Component\Utility\Html;
+ use Drupal\Core\Breadcrumb\Breadcrumb;
+ use Drupal\Core\Form\FormStateInterface;
+-use Drupal\Core\Link;
+ use Drupal\Core\Routing\RouteMatchInterface;
+ use Drupal\Core\Site\Settings;
+ use Drupal\Core\Theme\ThemePreprocess;
+ use Drupal\Core\Url;
+-use Drupal\facets\Entity\Facet;
+-use Drupal\facets\Entity\FacetSource;
+-use Drupal\facets\FacetInterface;
+ use Drupal\facets\FacetSource\SearchApiFacetSourceInterface;
+ use Drupal\views\Entity\View;
+ use Drupal\Core\Entity\EntityInterface;
+-use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
+-use Drupal\Core\Logger\RfcLogLevel;
+ 
+ /**
+  * Implements hook_help().
+  */
++#[LegacyHook]
+ function facets_help($route_name, RouteMatchInterface $route_match) {
+-  switch ($route_name) {
+-    // Main module help for the facets module.
+-    case 'help.page.facets':
+-      $output = '';
+-      $output .= '<h3>' . t('About') . '</h3>';
+-      $output .= '<p>' . t('Facets test') . '</p>';
+-      return $output;
+-
+-    case 'entity.facets_facet.collection':
+-      $output = '';
+-      $output .= '<p>' . t('Below is a list of facets grouped by facetsources they are associated with. A facetsource is the instance where the facet does the actual filtering, for example a View on a Search API index.') . '</p>';
+-      $output .= '<p>' . t('The facets weight can be changed with drag and drop within the same facet source. Although you can drag and drop a facet under any facet source, this change will not be performed on save.') . '</p>';
+-      return $output;
+-  }
++  return \Drupal::service(FacetsHooks::class)->help($route_name, $route_match);
+ }
+ 
+ /**
+  * Implements hook_theme().
+  */
++#[LegacyHook]
+ function facets_theme($existing, $type, $theme, $path) {
+-  return [
+-    'facets_result_item' => [
+-      'variables' => [
+-        'facet' => NULL,
+-        'raw_value' => '',
+-        'value' => '',
+-        'show_count' => FALSE,
+-        'count' => NULL,
+-        'is_active' => FALSE,
+-      ],
+-    ],
+-    'facets_item_list' => [
+-      'variables' => [
+-        'facet' => NULL,
+-        'items' => [],
+-        'title' => '',
+-        'list_type' => 'ul',
+-        'wrapper_attributes' => [],
+-        'attributes' => [],
+-        'empty' => NULL,
+-        'context' => [],
+-      ],
+-    ],
+-    'facets_views_plugin' => [
+-      'variables' => [
+-        'content' => [],
+-      ],
+-    ],
+-  ];
++  return \Drupal::service(FacetsHooks::class)->theme($existing, $type, $theme, $path);
+ }
+ 
+ /**
+@@ -84,66 +40,17 @@ function facets_theme($existing, $type, $theme, $path) {
+  * We implement this to make sure that a facet gets removed on view updates, so
+  * we don't get broken facet blocks.
+  */
++#[LegacyHook]
+ function facets_entity_presave(EntityInterface $entity) {
+-  $original = DeprecationHelper::backwardsCompatibleCall(
+-    \Drupal::VERSION,
+-    '11.2',
+-    fn () => $entity->getOriginal(),
+-    fn () => $entity->original ?? NULL,
+-  );
+-  // Make sure that we only react on view entities with changed displays.
+-  if ($entity instanceof View && $original) {
+-    if ($original->get('display') != $entity->get('display')) {
+-
+-      /** @var \Drupal\facets\FacetSource\FacetSourcePluginManager $facet_source_plugin_manager */
+-      $facet_source_plugin_manager = \Drupal::getContainer()
+-        ->get('plugin.manager.facets.facet_source');
+-      $definitions = $facet_source_plugin_manager->getDefinitions();
+-
+-      // Setup an array of sources that are deleted.
+-      $sources = [];
+-      foreach ($original->get('display') as $k => $display) {
+-        // Check if the current display is also a facet source plugin and that
+-        // is removed from the view. We use the double underscore here to make
+-        // sure that we use core convention of "plugin:derived_plugin".
+-        $facets_source_plugin_id = 'search_api:views_' . $display['display_plugin'] . '__' . $entity->id() . '__' . $display['id'];
+-        if (array_key_exists($facets_source_plugin_id, $definitions) && !array_key_exists($k, $entity->get('display'))) {
+-          $entity_id = str_replace(':', '__', $facets_source_plugin_id);
+-          $source_entity = FacetSource::load($entity_id);
+-          $sources[] = $facets_source_plugin_id;
+-          if (!is_null($source_entity)) {
+-            $source_entity->delete();
+-          }
+-        }
+-      }
+-
+-      // Loop over all deleted sources and delete the facets that were linked to
+-      // that source.
+-      if (count($sources) > 0) {
+-        /** @var \Drupal\facets\FacetManager\DefaultFacetManager $fm */
+-        $fm = \Drupal::getContainer()->get('facets.manager');
+-        foreach ($sources as $source) {
+-          $facets = $fm->getFacetsByFacetSourceId($source);
+-          foreach ($facets as $facet) {
+-            $facet->delete();
+-          }
+-        }
+-      }
+-      $facet_source_plugin_manager->clearCachedDefinitions();
+-    }
+-  }
+-
++  \Drupal::service(FacetsHooks::class)->entityPresave($entity);
+ }
+ 
+ /**
+  * Implements hook_ENTITY_TYPE_insert() for View entities.
+  */
++#[LegacyHook]
+ function facets_view_insert(View $view) {
+-  // Facet source plugins are derived from Search API View displays. Clear their
+-  // definitions so newly created or duplicated Views are immediately available
+-  // as facet sources without requiring a full cache rebuild.
+-  \Drupal::service('plugin.manager.facets.facet_source')
+-    ->clearCachedDefinitions();
++  \Drupal::service(FacetsHooks::class)->viewInsert($view);
+ }
+ 
+ /**
+@@ -152,19 +59,9 @@ function facets_view_insert(View $view) {
+  * Adds a class for the widget to the facet block to allow for more specific
+  * styling.
+  */
++#[LegacyHook]
+ function facets_preprocess_block(&$variables) {
+-  if ($variables['configuration']['provider'] == 'facets') {
+-    // Hide the block if it's empty.
+-    if (!empty($variables['elements']['content'][0]['#attributes']['class']) && in_array('facet-hidden', $variables['elements']['content'][0]['#attributes']['class'])) {
+-      // Add the Drupal class for hiding this for everyone, including screen
+-      // readers. See hidden.module.css in the core system module.
+-      $variables['attributes']['class'][] = 'hidden';
+-    }
+-    if (!empty($variables['derivative_plugin_id'])) {
+-      $facet = Facet::load($variables['derivative_plugin_id']);
+-      $variables['attributes']['class'][] = 'block-facet--' . Html::cleanCssIdentifier($facet->getWidget()['type']);
+-    }
+-  }
++  \Drupal::service(FacetsHooks::class)->preprocessBlock($variables);
+ }
+ 
+ /**
+@@ -174,38 +71,9 @@ function facets_preprocess_block(&$variables) {
+  * when a view is deleted. It also deletes facets that are created on those
+  * plugins.
+  */
++#[LegacyHook]
+ function facets_entity_predelete(EntityInterface $entity) {
+-  if ($entity instanceof View) {
+-    $facet_source_plugin_manager = \Drupal::getContainer()
+-      ->get('plugin.manager.facets.facet_source');
+-
+-    $definitions = $facet_source_plugin_manager->getDefinitions();
+-
+-    if (!is_array($definitions)) {
+-      return;
+-    }
+-
+-    foreach ($definitions as $plugin_id => $definition) {
+-      if (strpos($plugin_id, 'search_api:' . $entity->id() . '__') !== FALSE) {
+-        try {
+-          $facetManager = \Drupal::getContainer()->get('facets.manager');
+-        }
+-        catch (ServiceNotFoundException $e) {
+-          \Drupal::logger('facets')->log(RfcLogLevel::DEBUG, 'Facet manager not found on trying to delete a view.');
+-          return;
+-        }
+-
+-        $facets = $facetManager->getFacetsByFacetSourceId($plugin_id);
+-        foreach ($facets as $facet) {
+-          $facet->delete();
+-        }
+-      }
+-    }
+-
+-    // Clear cached plugin definitions for facet source to make sure we don't
+-    // show stale data.
+-    $facet_source_plugin_manager->clearCachedDefinitions();
+-  }
++  \Drupal::service(FacetsHooks::class)->entityPredelete($entity);
+ }
+ 
+ /**
+@@ -256,157 +124,31 @@ function facets_preprocess_facets_item_list(array &$variables) {
+ /**
+  * Implements hook_system_breadcrumb_alter().
+  */
++#[LegacyHook]
+ function facets_system_breadcrumb_alter(Breadcrumb &$breadcrumb, RouteMatchInterface $route_match, array $context) {
+-  /** @var \Drupal\facets\FacetSource\FacetSourcePluginManager $facet_source_manager */
+-  $facet_source_manager = \Drupal::service('plugin.manager.facets.facet_source');
+-
+-  /** @var \Drupal\facets\FacetManager\DefaultFacetManager $facet_manager */
+-  $facet_manager = \Drupal::service('facets.manager');
+-
+-  /** @var \Drupal\Core\Entity\EntityTypeManager $entity_type_manager */
+-  $entity_type_manager = \Drupal::service('entity_type.manager');
+-
+-  /** @var \Drupal\Core\Entity\EntityStorageInterface $facet_source_storage */
+-  $facet_source_storage = $entity_type_manager->getStorage('facets_facet_source');
+-
+-  $facet_sources_definitions = $facet_source_manager->getDefinitions();
+-
+-  $facets_url_generator = \Drupal::service('facets.utility.url_generator');
+-
+-  // No facet sources found, so don't do anything.
+-  if (empty($facet_sources_definitions)) {
+-    return;
+-  }
+-
+-  foreach ($facet_sources_definitions as $definition) {
+-    /** @var \Drupal\facets\FacetSource\FacetSourcePluginBase $facet_source_plugin */
+-    $facetsource_id = $definition['id'];
+-    $facet_source_plugin = $facet_source_manager->createInstance($facetsource_id);
+-
+-    // If the current facet source is not being rendered, don't do anything with
+-    // these facet sources.
+-    if (!$facet_source_plugin->isRenderedInCurrentRequest()) {
+-      continue;
+-    }
+-
+-    $source_id = str_replace(':', '__', $facetsource_id);
+-    /** @var \Drupal\facets\FacetSourceInterface $facet_source */
+-    $facet_source = $facet_source_storage->load($source_id);
+-
+-    // If the facet source is not loaded, or the facet source doesn't have
+-    // breadcrumbs enabled, don't do anything.
+-    if (!($facet_source && !empty($facet_source->getBreadcrumbSettings()['active']))) {
+-      continue;
+-    }
+-
+-    // Add the required cacheability metadata.
+-    $breadcrumb->addCacheContexts(['url']);
+-    $breadcrumb->addCacheableDependency($facet_source);
+-
+-    // Process the facets if they are not already processed.
+-    $facet_manager->processFacets($facetsource_id);
+-    $facets = $facet_manager->getFacetsByFacetSourceId($facetsource_id);
+-
+-    // Sort facets by weight.
+-    uasort($facets, function (FacetInterface $a, FacetInterface $b) {
+-      return (int) $a->getWeight() - $b->getWeight();
+-    });
+-
+-    /** @var \Drupal\facets\UrlProcessor\UrlProcessorPluginManager $url_processor_manager */
+-    $url_processor_manager = \Drupal::service('plugin.manager.facets.url_processor');
+-
+-    // Get active facets and results to use them at building the crumbs.
+-    $active_results = [];
+-    $active_facets = [];
+-    foreach ($facets as $facet) {
+-      if (count($facet->getActiveItems()) > 0) {
+-        // Add the facet as a cacheable dependency.
+-        $breadcrumb->addCacheableDependency($facet);
+-        /** @var \Drupal\facets\UrlProcessor\UrlProcessorInterface $url_processor */
+-        $url_processor = $url_processor_manager->createInstance($facet_source->getUrlProcessorName(), ['facet' => $facet]);
+-        $facet_manager->build($facet);
+-
+-        foreach ($facet->getResults() as $result) {
+-          if ($result->isActive() || $result->hasActiveChildren()) {
+-            // Clone the result so we can mark it as inactive to be added to the
+-            // url parameters when calling buildUrls.
+-            $cloned_result = clone $result;
+-            $cloned_result->setActiveState(FALSE);
+-            $active_results[$facet->id()][] = $cloned_result;
+-          }
+-        }
+-        if (!empty($active_results[$facet->getUrlAlias()])) {
+-          $url_processor->buildUrls($facet, $active_results[$facet->getUrlAlias()]);
+-        }
+-        $active_facets[$facet->id()] = $facet;
+-      }
+-    }
+-
+-    // @todo find a better way to construct the url for a crumb maybe url
+-    // processor will have a function to get params for a result
+-    // without all the other request parameters; with this we could implement:
+-    // @see https://www.drupal.org/node/2861586
+-    // @todo handle not grouped facets.
+-    /** @var \Drupal\facets\Result\ResultInterface[] $facet_results */
+-    foreach ($active_results as $facet_id => $facet_results) {
+-      $facet_used_result[$facet_id] = [];
+-      $facet_crumb_items = [];
+-
+-      // Because we can't get the desired display value trough a url processor
+-      // method we iterate each result url and remove the facet params that
+-      // haven't been used on previous crumbs.
+-      foreach ($facet_results as $res) {
+-        $facet_used_result[$facet_id][] = $res->getRawValue();
+-        $facet_crumb_items[] = $res->getDisplayValue();
+-      }
+-
+-      sort($facet_crumb_items);
+-
+-      $facet_url = $facets_url_generator->getUrl($facet_used_result, FALSE);
+-      if (!empty($facet_source->getBreadcrumbSettings()['before'])) {
+-        $crumb_text = $active_facets[$facet_id]->label() . ': ' . implode(', ', $facet_crumb_items);
+-      }
+-      else {
+-        $crumb_text = implode(', ', $facet_crumb_items);
+-      }
+-      $link = Link::fromTextAndUrl($crumb_text, $facet_url);
+-      $breadcrumb->addLink($link);
+-    }
+-  }
++  return \Drupal::service(FacetsHooks::class)->systemBreadcrumbAlter($breadcrumb, $route_match, $context);
+ }
+ 
+ /**
+  * Implements hook_language_switch_links_alter().
+  */
++#[LegacyHook]
+ function facets_language_switch_links_alter(array &$links, $type, Url $url) {
+-  /** @var \Drupal\facets\LanguageSwitcherLinksAlterer $alterer */
+-  $alterer = \Drupal::service('facets.language_switcher_links_alterer');
+-  $alterer->alter($links, $type, $url);
++  \Drupal::service(FacetsHooks::class)->languageSwitchLinksAlter($links, $type, $url);
+ }
+ 
+ /**
+  * Implements hook_form_FORM_ID_alter().
+  */
++#[LegacyHook]
+ function facets_form_facets_facet_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+-  $facet_sources = [];
+-  foreach (\Drupal::service('plugin.manager.facets.facet_source')->getDefinitions() as $facet_source_id => $definition) {
+-    $facet_sources[$definition['id']] = !empty($definition['label']) ? $definition['label'] : $facet_source_id;
+-  }
+-
+-  if (count($facet_sources) == 0) {
+-    unset($form['actions']);
+-  }
++  \Drupal::service(FacetsHooks::class)->formFacetsFacetFormAlter($form, $form_state, $form_id);
+ }
+ 
+ /**
+  * Implements hook_theme_suggestions_HOOK().
+  */
++#[LegacyHook]
+ function facets_theme_suggestions_facets_result_item(array $variables) {
+-  $suggestions = [];
+-  $facet = $variables['facet'];
+-  if ($facet instanceof FacetInterface) {
+-    $suggestions[] = 'facets_result_item__' . $facet->getWidget()['type'];
+-    $suggestions[] = 'facets_result_item__' . $facet->getWidget()['type'] . '__' . $facet->id();
+-  }
+-  return $suggestions;
++  return \Drupal::service(FacetsHooks::class)->themeSuggestionsFacetsResultItem($variables);
+ }
+diff --git a/facets.post_update.php b/facets.post_update.php
+index c9bafef..714de3b 100644
+--- a/facets.post_update.php
++++ b/facets.post_update.php
+@@ -30,7 +30,7 @@ function facets_post_update_8001_add_hierarchy_processor() {
+           'settings' => [],
+         ];
+         $facet->set('processor_configs', $processor_configs);
+-        $facet->save(TRUE);
++        $facet->save();
+       }
+     }
+   }
+diff --git a/facets.services.yml b/facets.services.yml
+index 4e891fa..c213c7d 100644
+--- a/facets.services.yml
++++ b/facets.services.yml
+@@ -53,3 +53,7 @@ services:
+     arguments: ['@request_stack']
+     tags:
+       - { name: cache.context }
++
++  Drupal\facets\Hook\FacetsHooks:
++    class: Drupal\facets\Hook\FacetsHooks
++    autowire: true
+diff --git a/modules/facets_demo/facets_demo.info.yml b/modules/facets_demo/facets_demo.info.yml
+index 47a483f..c6097a3 100644
+--- a/modules/facets_demo/facets_demo.info.yml
++++ b/modules/facets_demo/facets_demo.info.yml
+@@ -2,7 +2,7 @@ name: 'Facets demo'
+ type: module
+ description: 'A full working example setup with Facets Exposed Filters and suggested contrib modules'
+ package: Facets
+-core_version_requirement: '^9.4 || ^10 || ^11'
++core_version_requirement: ^10.1 || ^11 || ^12
+ dependencies:
+   - facets:facets
+   - facets:facets_exposed_filters
+diff --git a/modules/facets_demo/facets_demo.module b/modules/facets_demo/facets_demo.module
+index c9f41b2..518123e 100644
+--- a/modules/facets_demo/facets_demo.module
++++ b/modules/facets_demo/facets_demo.module
+@@ -1,5 +1,12 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\facets_demo\Hook\FacetsDemoHooks;
++
+ /**
+  * @file
+  * Contains facets_demo.module.
+@@ -8,22 +15,15 @@
+ /**
+  * Implements hook_preprocess_views_view().
+  */
++#[LegacyHook]
+ function facets_demo_preprocess_views_view(&$variables) {
+-  $view = $variables['view'];
+-  if ($view->id() === 'movies' && $view->current_display === 'page_1') {
+-    $variables['#attached']['library'][] = 'facets_demo/styling';
+-  }
++  \Drupal::service(FacetsDemoHooks::class)->preprocessViewsView($variables);
+ }
+ 
+ /**
+  * Implements hook_theme().
+  */
++#[LegacyHook]
+ function facets_demo_theme($existing, $type, $theme, $path) {
+-  return [
+-    'views_view__movies' => [
+-      'base hook' => 'views_view',
+-      'template' => 'views-view--movies',
+-      'path' => $path . '/templates',
+-    ],
+-  ];
++  return \Drupal::service(FacetsDemoHooks::class)->theme($existing, $type, $theme, $path);
+ }
+diff --git a/modules/facets_demo/facets_demo.services.yml b/modules/facets_demo/facets_demo.services.yml
+new file mode 100644
+index 0000000..b53acdf
+--- /dev/null
++++ b/modules/facets_demo/facets_demo.services.yml
+@@ -0,0 +1,5 @@
++
++services:
++  Drupal\facets_demo\Hook\FacetsDemoHooks:
++    class: Drupal\facets_demo\Hook\FacetsDemoHooks
++    autowire: true
+diff --git a/modules/facets_demo/src/Hook/FacetsDemoHooks.php b/modules/facets_demo/src/Hook/FacetsDemoHooks.php
+new file mode 100644
+index 0000000..e57cb8f
+--- /dev/null
++++ b/modules/facets_demo/src/Hook/FacetsDemoHooks.php
+@@ -0,0 +1,41 @@
++<?php
++
++namespace Drupal\facets_demo\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++
++/**
++ * Hook implementations for facets_demo.
++ */
++class FacetsDemoHooks {
++  /**
++   * @file
++   * Contains facets_demo.module.
++   */
++
++  /**
++   * Implements hook_preprocess_views_view().
++   */
++  #[Hook('preprocess_views_view')]
++  public function preprocessViewsView(&$variables) {
++    $view = $variables['view'];
++    if ($view->id() === 'movies' && $view->current_display === 'page_1') {
++      $variables['#attached']['library'][] = 'facets_demo/styling';
++    }
++  }
++
++  /**
++   * Implements hook_theme().
++   */
++  #[Hook('theme')]
++  public function theme($existing, $type, $theme, $path) {
++    return [
++      'views_view__movies' => [
++        'base hook' => 'views_view',
++        'template' => 'views-view--movies',
++        'path' => $path . '/templates',
++      ],
++    ];
++  }
++
++}
+diff --git a/modules/facets_demo/tests/src/Functional/FacetsDemoTest.php b/modules/facets_demo/tests/src/Functional/FacetsDemoTest.php
+index f2763d5..393492a 100644
+--- a/modules/facets_demo/tests/src/Functional/FacetsDemoTest.php
++++ b/modules/facets_demo/tests/src/Functional/FacetsDemoTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_demo\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\taxonomy\Entity\Term;
+ use Drupal\Tests\facets\Functional\FacetsTestBase;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\facets\Functional\FacetsTestBase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetsDemoTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/modules/facets_exposed_filters/facets_exposed_filters.info.yml b/modules/facets_exposed_filters/facets_exposed_filters.info.yml
+index bc53015..b25f55d 100644
+--- a/modules/facets_exposed_filters/facets_exposed_filters.info.yml
++++ b/modules/facets_exposed_filters/facets_exposed_filters.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Facets Exposed Filters'
+ type: module
+ description: 'Add Facets directly from Views as exposed filters.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ configure: entity.facets_facet.collection
+ dependencies:
+diff --git a/modules/facets_exposed_filters/tests/src/Functional/ExposedFiltersTest.php b/modules/facets_exposed_filters/tests/src/Functional/ExposedFiltersTest.php
+index d7aade8..00c8181 100644
+--- a/modules/facets_exposed_filters/tests/src/Functional/ExposedFiltersTest.php
++++ b/modules/facets_exposed_filters/tests/src/Functional/ExposedFiltersTest.php
+@@ -4,6 +4,8 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets_exposed_filters\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\views\Entity\View;
+ use Drupal\Tests\facets\Functional\FacetsTestBase;
+ 
+@@ -12,6 +14,8 @@ use Drupal\Tests\facets\Functional\FacetsTestBase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class ExposedFiltersTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/modules/facets_exposed_filters/tests/src/Unit/FacetsFilterTest.php b/modules/facets_exposed_filters/tests/src/Unit/FacetsFilterTest.php
+index 84ce17d..bb7a227 100644
+--- a/modules/facets_exposed_filters/tests/src/Unit/FacetsFilterTest.php
++++ b/modules/facets_exposed_filters/tests/src/Unit/FacetsFilterTest.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets_exposed_filters\Unit;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\facets\FacetInterface;
+ use Drupal\facets\Result\ResultInterface;
+@@ -17,6 +18,7 @@ use Drupal\views\ViewExecutable;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ final class FacetsFilterTest extends UnitTestCase {
+ 
+   /**
+@@ -319,7 +321,6 @@ final class FacetsFilterTest extends UnitTestCase {
+   private function invokePrivateMethod(object $subject, string $method_name, array $arguments = []): mixed {
+     $reflection = new \ReflectionObject($subject);
+     $method = $reflection->getMethod($method_name);
+-    $method->setAccessible(TRUE);
+ 
+     return $method->invokeArgs($subject, $arguments);
+   }
+diff --git a/modules/facets_exposed_filters/tests/src/Unit/Plugin/facets/processor/ExposedRangeSliderProcessorTest.php b/modules/facets_exposed_filters/tests/src/Unit/Plugin/facets/processor/ExposedRangeSliderProcessorTest.php
+index 5bdb497..6854be7 100644
+--- a/modules/facets_exposed_filters/tests/src/Unit/Plugin/facets/processor/ExposedRangeSliderProcessorTest.php
++++ b/modules/facets_exposed_filters/tests/src/Unit/Plugin/facets/processor/ExposedRangeSliderProcessorTest.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets_exposed_filters\Unit\Plugin\facets\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\FacetInterface;
+ use Drupal\facets\Result\ResultInterface;
+ use Drupal\facets_exposed_filters\Plugin\facets\processor\ExposedRangeSliderProcessor;
+@@ -15,6 +16,7 @@ use Drupal\Tests\UnitTestCase;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets_exposed_filters\Plugin\facets\processor\ExposedRangeSliderProcessor
+  */
++#[Group('facets')]
+ final class ExposedRangeSliderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/modules/facets_range_widget/facets_range_widget.info.yml b/modules/facets_range_widget/facets_range_widget.info.yml
+index 34f9abc..a6a7137 100644
+--- a/modules/facets_range_widget/facets_range_widget.info.yml
++++ b/modules/facets_range_widget/facets_range_widget.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Facets Range Widget'
+ type: module
+ description: 'Provides a range widget and solid slider.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ dependencies:
+   - facets:facets
+diff --git a/modules/facets_range_widget/facets_range_widget.install b/modules/facets_range_widget/facets_range_widget.install
+index c6a7753..078caeb 100644
+--- a/modules/facets_range_widget/facets_range_widget.install
++++ b/modules/facets_range_widget/facets_range_widget.install
+@@ -1,5 +1,12 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\Extension\Requirement\RequirementSeverity;
++
+ /**
+  * @file
+  * Contains install hooks for facets range widget.
+@@ -30,7 +37,7 @@ function facets_range_widget_requirements() {
+     $requirements['facets_range_widget_pips_slider'] = [
+       'title' => t('Facets range slider'),
+       'value' => t('The jquery ui slider pips library is not installed.'),
+-      'severity' => REQUIREMENT_ERROR,
++      'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR),
+       'description' => t('The range slider library is not installed, check the <a href=":readme">README.txt for more information</a> and <a href=":docs">the documentation for information on how to install a library</a>.', $arguments),
+     ];
+   }
+diff --git a/modules/facets_range_widget/tests/src/Functional/SliderIntegrationTest.php b/modules/facets_range_widget/tests/src/Functional/SliderIntegrationTest.php
+index 229e1d0..496cbb1 100644
+--- a/modules/facets_range_widget/tests/src/Functional/SliderIntegrationTest.php
++++ b/modules/facets_range_widget/tests/src/Functional/SliderIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_range_widget\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Url;
+ use Drupal\field\Entity\FieldConfig;
+ use Drupal\field\Entity\FieldStorageConfig;
+@@ -13,6 +15,8 @@ use Drupal\Tests\facets\Functional\FacetsTestBase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class SliderIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/modules/facets_range_widget/tests/src/Unit/Plugin/processor/RangeSliderProcessorTest.php b/modules/facets_range_widget/tests/src/Unit/Plugin/processor/RangeSliderProcessorTest.php
+index 98e1b00..74782bb 100644
+--- a/modules/facets_range_widget/tests/src/Unit/Plugin/processor/RangeSliderProcessorTest.php
++++ b/modules/facets_range_widget/tests/src/Unit/Plugin/processor/RangeSliderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_range_widget\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Component\Utility\UrlHelper;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+@@ -21,6 +22,7 @@ use Prophecy\Argument;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets_range_widget\Plugin\facets\processor\RangeSliderProcessor
+  */
++#[Group('facets')]
+ class RangeSliderProcessorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+diff --git a/modules/facets_range_widget/tests/src/Unit/Plugin/processor/SliderProcessorTest.php b/modules/facets_range_widget/tests/src/Unit/Plugin/processor/SliderProcessorTest.php
+index 377ec7c..d42d3e8 100644
+--- a/modules/facets_range_widget/tests/src/Unit/Plugin/processor/SliderProcessorTest.php
++++ b/modules/facets_range_widget/tests/src/Unit/Plugin/processor/SliderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_range_widget\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\facets\Entity\Facet;
+@@ -16,6 +17,7 @@ use Drupal\facets_range_widget\Plugin\facets\processor\SliderProcessor;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets_range_widget\Plugin\facets\processor\SliderProcessor
+  */
++#[Group('facets')]
+ class SliderProcessorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+diff --git a/modules/facets_range_widget/tests/src/Unit/Plugin/widget/RangeSliderWidgetTest.php b/modules/facets_range_widget/tests/src/Unit/Plugin/widget/RangeSliderWidgetTest.php
+index ec8e7aa..094fd2c 100644
+--- a/modules/facets_range_widget/tests/src/Unit/Plugin/widget/RangeSliderWidgetTest.php
++++ b/modules/facets_range_widget/tests/src/Unit/Plugin/widget/RangeSliderWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_range_widget\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets_range_widget\Plugin\facets\widget\RangeSliderWidget;
+ 
+ /**
+@@ -9,6 +10,7 @@ use Drupal\facets_range_widget\Plugin\facets\widget\RangeSliderWidget;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class RangeSliderWidgetTest extends SliderWidgetTest {
+ 
+   /**
+diff --git a/modules/facets_range_widget/tests/src/Unit/Plugin/widget/SliderWidgetTest.php b/modules/facets_range_widget/tests/src/Unit/Plugin/widget/SliderWidgetTest.php
+index dc0e6ac..2f4940d 100644
+--- a/modules/facets_range_widget/tests/src/Unit/Plugin/widget/SliderWidgetTest.php
++++ b/modules/facets_range_widget/tests/src/Unit/Plugin/widget/SliderWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_range_widget\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Entity\EntityTypeManager;
+ use Drupal\Core\Routing\UrlGeneratorInterface;
+ use Drupal\Core\Url;
+@@ -19,6 +20,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class SliderWidgetTest extends WidgetTestBase {
+ 
+   /**
+diff --git a/modules/facets_rest/facets_rest.info.yml b/modules/facets_rest/facets_rest.info.yml
+index 861e8d3..cac1e30 100644
+--- a/modules/facets_rest/facets_rest.info.yml
++++ b/modules/facets_rest/facets_rest.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Rest Facets'
+ type: module
+ description: 'Adds facets to rest views based on a Search API index.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ dependencies:
+   - facets:facets
+diff --git a/modules/facets_rest/tests/src/Functional/RestIntegrationTestDisabledForNow.php b/modules/facets_rest/tests/src/Functional/RestIntegrationTestDisabledForNow.php
+index f79ec85..94d7449 100644
+--- a/modules/facets_rest/tests/src/Functional/RestIntegrationTestDisabledForNow.php
++++ b/modules/facets_rest/tests/src/Functional/RestIntegrationTestDisabledForNow.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_rest\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\Tests\facets\Functional\FacetsTestBase;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+@@ -11,6 +13,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class RestIntegrationTestDisabledForNow extends FacetsTestBase {
+ 
+   /**
+diff --git a/modules/facets_searchbox_widget/facets_searchbox_widget.info.yml b/modules/facets_searchbox_widget/facets_searchbox_widget.info.yml
+index fb7d075..9f7421b 100755
+--- a/modules/facets_searchbox_widget/facets_searchbox_widget.info.yml
++++ b/modules/facets_searchbox_widget/facets_searchbox_widget.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Facets Searchbox Widget'
+ type: module
+ description: 'Provides a input to search and filter facet items.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ dependencies:
+   - facets:facets
+diff --git a/modules/facets_searchbox_widget/facets_searchbox_widget.module b/modules/facets_searchbox_widget/facets_searchbox_widget.module
+index 695aa46..5a1a41a 100755
+--- a/modules/facets_searchbox_widget/facets_searchbox_widget.module
++++ b/modules/facets_searchbox_widget/facets_searchbox_widget.module
+@@ -5,39 +5,17 @@
+  * Contains install hooks for facets searchbox widget.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\facets_searchbox_widget\Hook\FacetsSearchboxWidgetHooks;
+ use Drupal\Component\Utility\DeprecationHelper;
+ use Drupal\Core\Theme\ThemePreprocess;
+ 
+ /**
+  * Implements hook_theme().
+  */
++#[LegacyHook]
+ function facets_searchbox_widget_theme($existing, $type, $theme, $path) {
+-  return [
+-    'facets_item_list__searchbox_checkbox' => [
+-      'variables' => [
+-        'facet' => NULL,
+-        'items' => [],
+-        'title' => '',
+-        'list_type' => 'ul',
+-        'wrapper_attributes' => [],
+-        'attributes' => [],
+-        'empty' => NULL,
+-        'context' => [],
+-      ],
+-    ],
+-    'facets_item_list__searchbox_links' => [
+-      'variables' => [
+-        'facet' => NULL,
+-        'items' => [],
+-        'title' => '',
+-        'list_type' => 'ul',
+-        'wrapper_attributes' => [],
+-        'attributes' => [],
+-        'empty' => NULL,
+-        'context' => [],
+-      ],
+-    ],
+-  ];
++  return \Drupal::service(FacetsSearchboxWidgetHooks::class)->theme($existing, $type, $theme, $path);
+ }
+ 
+ /**
+diff --git a/modules/facets_searchbox_widget/facets_searchbox_widget.services.yml b/modules/facets_searchbox_widget/facets_searchbox_widget.services.yml
+new file mode 100644
+index 0000000..93b5242
+--- /dev/null
++++ b/modules/facets_searchbox_widget/facets_searchbox_widget.services.yml
+@@ -0,0 +1,5 @@
++
++services:
++  Drupal\facets_searchbox_widget\Hook\FacetsSearchboxWidgetHooks:
++    class: Drupal\facets_searchbox_widget\Hook\FacetsSearchboxWidgetHooks
++    autowire: true
+diff --git a/modules/facets_searchbox_widget/src/Hook/FacetsSearchboxWidgetHooks.php b/modules/facets_searchbox_widget/src/Hook/FacetsSearchboxWidgetHooks.php
+new file mode 100644
+index 0000000..3568f77
+--- /dev/null
++++ b/modules/facets_searchbox_widget/src/Hook/FacetsSearchboxWidgetHooks.php
+@@ -0,0 +1,45 @@
++<?php
++
++namespace Drupal\facets_searchbox_widget\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++
++/**
++ * Hook implementations for facets_searchbox_widget.
++ */
++class FacetsSearchboxWidgetHooks {
++
++  /**
++   * Implements hook_theme().
++   */
++  #[Hook('theme')]
++  public function theme($existing, $type, $theme, $path) {
++    return [
++      'facets_item_list__searchbox_checkbox' => [
++        'variables' => [
++          'facet' => NULL,
++          'items' => [],
++          'title' => '',
++          'list_type' => 'ul',
++          'wrapper_attributes' => [],
++          'attributes' => [],
++          'empty' => NULL,
++          'context' => [],
++        ],
++      ],
++      'facets_item_list__searchbox_links' => [
++        'variables' => [
++          'facet' => NULL,
++          'items' => [],
++          'title' => '',
++          'list_type' => 'ul',
++          'wrapper_attributes' => [],
++          'attributes' => [],
++          'empty' => NULL,
++          'context' => [],
++        ],
++      ],
++    ];
++  }
++
++}
+diff --git a/modules/facets_searchbox_widget/tests/src/FunctionalJavascript/SearchboxWidgetJSTest.php b/modules/facets_searchbox_widget/tests/src/FunctionalJavascript/SearchboxWidgetJSTest.php
+index a6fe1bb..cf7557d 100755
+--- a/modules/facets_searchbox_widget/tests/src/FunctionalJavascript/SearchboxWidgetJSTest.php
++++ b/modules/facets_searchbox_widget/tests/src/FunctionalJavascript/SearchboxWidgetJSTest.php
+@@ -4,6 +4,8 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets_searchbox_widget\FunctionalJavascript;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\facets\FunctionalJavascript\WidgetJSTest;
+ 
+ /**
+@@ -11,6 +13,8 @@ use Drupal\Tests\facets\FunctionalJavascript\WidgetJSTest;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class SearchboxWidgetJSTest extends WidgetJSTest {
+ 
+   /**
+diff --git a/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxCheckboxWidgetTest.php b/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxCheckboxWidgetTest.php
+index c486a15..8dd369f 100644
+--- a/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxCheckboxWidgetTest.php
++++ b/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxCheckboxWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_searchbox_widget\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Plugin\facets\widget\CheckboxWidget;
+ use Drupal\Tests\facets\Unit\Plugin\widget\CheckboxWidgetTest;
+ 
+@@ -10,6 +11,7 @@ use Drupal\Tests\facets\Unit\Plugin\widget\CheckboxWidgetTest;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class SearchboxCheckboxWidgetTest extends CheckboxWidgetTest {
+ 
+   /**
+diff --git a/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxLinksWidgetTest.php b/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxLinksWidgetTest.php
+index 38bb768..f9ab4fc 100644
+--- a/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxLinksWidgetTest.php
++++ b/modules/facets_searchbox_widget/tests/src/Unit/Plugin/widget/SearchboxLinksWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_searchbox_widget\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\widget\LinksWidget;
+@@ -22,6 +23,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class SearchboxLinksWidgetTest extends LinksWidgetTest {
+ 
+   /**
+diff --git a/modules/facets_summary/facets_summary.info.yml b/modules/facets_summary/facets_summary.info.yml
+index a7c6411..b2b7de1 100644
+--- a/modules/facets_summary/facets_summary.info.yml
++++ b/modules/facets_summary/facets_summary.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Facets summary (Experimental)'
+ type: module
+ description: 'Exposes a Facets block summary showing the current search.'
+-core_version_requirement: ^10.1 || ^11
++core_version_requirement: ^10.1 || ^11 || ^12
+ package: Search
+ configure: entity.facets_facet.collection
+ dependencies:
+diff --git a/modules/facets_summary/facets_summary.module b/modules/facets_summary/facets_summary.module
+index 03f09c8..89f74b8 100644
+--- a/modules/facets_summary/facets_summary.module
++++ b/modules/facets_summary/facets_summary.module
+@@ -5,82 +5,44 @@
+  * Hook implementations for the facets summary module.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\facets_summary\Hook\FacetsSummaryHooks;
+ use Drupal\Component\Utility\DeprecationHelper;
+ use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Site\Settings;
+ use Drupal\Core\Theme\ThemePreprocess;
+ use Drupal\facets_summary\Entity\FacetsSummary;
+-use Drupal\search_api\Entity\Index;
+ 
+ /**
+  * Implements hook_theme().
+  */
++#[LegacyHook]
+ function facets_summary_theme($existing, $type, $theme, $path) {
+-  return [
+-    'facets_summary_count' => [
+-      'variables' => [
+-        'count' => NULL,
+-      ],
+-    ],
+-    'facets_summary_facet' => [
+-      'render element' => 'elements',
+-      'variables' => [
+-        'label' => NULL,
+-        'separator' => '',
+-        'items' => [],
+-        'facet_id' => NULL,
+-        'facet_admin_label' => NULL,
+-      ],
+-    ],
+-    'facets_summary_facet_result' => [
+-      'variables' => [
+-        'label' => NULL,
+-        'show_count' => FALSE,
+-        'count' => NULL,
+-        'facet_id' => NULL,
+-      ],
+-    ],
+-    'facets_summary_empty' => [
+-      'variables' => [
+-        'message' => '',
+-      ],
+-    ],
+-    'facets_summary_item_list' => [
+-      'variables' => [
+-        'items' => [],
+-        'title' => '',
+-        'list_type' => 'ul',
+-        'wrapper_attributes' => [],
+-        'attributes' => [],
+-        'empty' => NULL,
+-        'context' => [],
+-        'facet_summary_id' => NULL,
+-      ],
+-    ],
+-  ];
++  return \Drupal::service(FacetsSummaryHooks::class)->theme($existing, $type, $theme, $path);
+ }
+ 
+ /**
+  * Implements hook_theme_suggestions_HOOK().
+  */
++#[LegacyHook]
+ function facets_summary_theme_suggestions_facets_summary_facet(array $variables) {
+-  // Add suggestions as: facets-summary-facet--{facet_id}.
+-  return ['facets_summary_facet__' . $variables['facet_id']];
++  return \Drupal::service(FacetsSummaryHooks::class)->themeSuggestionsFacetsSummaryFacet($variables);
+ }
+ 
+ /**
+  * Implements hook_theme_suggestions_HOOK().
+  */
++#[LegacyHook]
+ function facets_summary_theme_suggestions_facets_summary_facet_result(array $variables) {
+-  // Add suggestions as: facets-summary-facet-result--{facet_id}.
+-  return [$variables['theme_hook_original'] . '__' . $variables['facet_id']];
++  return \Drupal::service(FacetsSummaryHooks::class)->themeSuggestionsFacetsSummaryFacetResult($variables);
+ }
+ 
+ /**
+  * Implements hook_theme_suggestions_HOOK().
+  */
++#[LegacyHook]
+ function facets_summary_theme_suggestions_facets_summary_item_list(array $variables) {
+-  return [$variables['theme_hook_original'] . '__' . $variables['facet_summary_id']];
++  return \Drupal::service(FacetsSummaryHooks::class)->themeSuggestionsFacetsSummaryItemList($variables);
+ }
+ 
+ /**
+@@ -134,19 +96,8 @@ function facets_summary_preprocess_facets_summary_item_list(array &$variables) {
+ /**
+  * Implements hook_views_data_alter().
+  */
++#[LegacyHook]
+ function facets_summary_views_data_alter(array &$data) {
+ 
+-  /** @var \Drupal\search_api\IndexInterface $index */
+-  foreach (Index::loadMultiple() as $index) {
+-    $data['search_api_index_' . $index->id()]['facets_summary'] = [
+-      'title' => t('Facets summary'),
+-      'help' => t('Displays facets summary in a filter or area'),
+-      'filter' => [
+-        'id' => 'facets_summary_filter',
+-      ],
+-      'area' => [
+-        'id' => 'facets_summary_area',
+-      ],
+-    ];
+-  }
++  \Drupal::service(FacetsSummaryHooks::class)->viewsDataAlter($data);
+ }
+diff --git a/modules/facets_summary/facets_summary.services.yml b/modules/facets_summary/facets_summary.services.yml
+index ba1a6f5..d9d12a0 100644
+--- a/modules/facets_summary/facets_summary.services.yml
++++ b/modules/facets_summary/facets_summary.services.yml
+@@ -13,3 +13,7 @@ services:
+     arguments: ['@entity_type.manager']
+     tags:
+       - { name: event_subscriber }
++
++  Drupal\facets_summary\Hook\FacetsSummaryHooks:
++    class: Drupal\facets_summary\Hook\FacetsSummaryHooks
++    autowire: true
+diff --git a/modules/facets_summary/src/Attribute/SummaryProcessor.php b/modules/facets_summary/src/Attribute/SummaryProcessor.php
+new file mode 100644
+index 0000000..77e8a50
+--- /dev/null
++++ b/modules/facets_summary/src/Attribute/SummaryProcessor.php
+@@ -0,0 +1,30 @@
++<?php
++
++namespace Drupal\facets_summary\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a facets summary display processor.
++ *
++ * @see \Drupal\facets\Processor\ProcessorPluginManager
++ * @see plugin_api
++ *
++ * @ingroup plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class SummaryProcessor extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    public readonly ?array $stages = NULL,
++    // @codingStandardsIgnoreStart
++    public readonly bool $default_enabled = FALSE,
++    // @codingStandardsIgnoreEnd
++  ) {}
++
++}
+diff --git a/modules/facets_summary/src/Hook/FacetsSummaryHooks.php b/modules/facets_summary/src/Hook/FacetsSummaryHooks.php
+new file mode 100644
+index 0000000..2d344aa
+--- /dev/null
++++ b/modules/facets_summary/src/Hook/FacetsSummaryHooks.php
+@@ -0,0 +1,116 @@
++<?php
++
++namespace Drupal\facets_summary\Hook;
++
++use Drupal\search_api\Entity\Index;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for facets_summary.
++ */
++class FacetsSummaryHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_theme().
++   */
++  #[Hook('theme')]
++  public function theme($existing, $type, $theme, $path) {
++    return [
++      'facets_summary_count' => [
++        'variables' => [
++          'count' => NULL,
++        ],
++      ],
++      'facets_summary_facet' => [
++        'render element' => 'elements',
++        'variables' => [
++          'label' => NULL,
++          'separator' => '',
++          'items' => [],
++          'facet_id' => NULL,
++          'facet_admin_label' => NULL,
++        ],
++      ],
++      'facets_summary_facet_result' => [
++        'variables' => [
++          'label' => NULL,
++          'show_count' => FALSE,
++          'count' => NULL,
++          'facet_id' => NULL,
++        ],
++      ],
++      'facets_summary_empty' => [
++        'variables' => [
++          'message' => '',
++        ],
++      ],
++      'facets_summary_item_list' => [
++        'variables' => [
++          'items' => [],
++          'title' => '',
++          'list_type' => 'ul',
++          'wrapper_attributes' => [],
++          'attributes' => [],
++          'empty' => NULL,
++          'context' => [],
++          'facet_summary_id' => NULL,
++        ],
++      ],
++    ];
++  }
++
++  /**
++   * Implements hook_theme_suggestions_HOOK().
++   */
++  #[Hook('theme_suggestions_facets_summary_facet')]
++  public function themeSuggestionsFacetsSummaryFacet(array $variables) {
++    // Add suggestions as: facets-summary-facet--{facet_id}.
++    return [
++      'facets_summary_facet__' . $variables['facet_id'],
++    ];
++  }
++
++  /**
++   * Implements hook_theme_suggestions_HOOK().
++   */
++  #[Hook('theme_suggestions_facets_summary_facet_result')]
++  public function themeSuggestionsFacetsSummaryFacetResult(array $variables) {
++    // Add suggestions as: facets-summary-facet-result--{facet_id}.
++    return [
++      $variables['theme_hook_original'] . '__' . $variables['facet_id'],
++    ];
++  }
++
++  /**
++   * Implements hook_theme_suggestions_HOOK().
++   */
++  #[Hook('theme_suggestions_facets_summary_item_list')]
++  public function themeSuggestionsFacetsSummaryItemList(array $variables) {
++    return [
++      $variables['theme_hook_original'] . '__' . $variables['facet_summary_id'],
++    ];
++  }
++
++  /**
++   * Implements hook_views_data_alter().
++   */
++  #[Hook('views_data_alter')]
++  public function viewsDataAlter(array &$data) {
++    /** @var \Drupal\search_api\IndexInterface $index */
++    foreach (Index::loadMultiple() as $index) {
++      $data['search_api_index_' . $index->id()]['facets_summary'] = [
++        'title' => $this->t('Facets summary'),
++        'help' => $this->t('Displays facets summary in a filter or area'),
++        'filter' => [
++          'id' => 'facets_summary_filter',
++        ],
++        'area' => [
++          'id' => 'facets_summary_area',
++        ],
++      ];
++    }
++  }
++
++}
+diff --git a/modules/facets_summary/src/Processor/ProcessorPluginManager.php b/modules/facets_summary/src/Processor/ProcessorPluginManager.php
+index 5ea959b..809b47a 100644
+--- a/modules/facets_summary/src/Processor/ProcessorPluginManager.php
++++ b/modules/facets_summary/src/Processor/ProcessorPluginManager.php
+@@ -7,7 +7,8 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+ use Drupal\Core\StringTranslation\TranslationInterface;
+-use Drupal\facets_summary\Annotation\SummaryProcessor;
++use Drupal\facets_summary\Annotation\SummaryProcessor as SummaryProcessorAnnotation;
++use Drupal\facets_summary\Attribute\SummaryProcessor as SummaryProcessorAttribute;
+ 
+ /**
+  * Manages processor plugins.
+@@ -25,7 +26,7 @@ class ProcessorPluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, TranslationInterface $translation) {
+-    parent::__construct('Plugin/facets_summary/processor', $namespaces, $module_handler, ProcessorInterface::class, SummaryProcessor::class);
++    parent::__construct('Plugin/facets_summary/processor', $namespaces, $module_handler, ProcessorInterface::class, SummaryProcessorAttribute::class, SummaryProcessorAnnotation::class);
+     $this->alterInfo('facets_summary_processor_info');
+     $this->setCacheBackend($cache_backend, 'facets_summary_processors');
+     $this->setStringTranslation($translation);
+diff --git a/modules/facets_summary/tests/src/Functional/HierarchicalFacetIntegrationTest.php b/modules/facets_summary/tests/src/Functional/HierarchicalFacetIntegrationTest.php
+index 1257f30..1bb99ed 100644
+--- a/modules/facets_summary/tests/src/Functional/HierarchicalFacetIntegrationTest.php
++++ b/modules/facets_summary/tests/src/Functional/HierarchicalFacetIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Language\LanguageInterface;
+ use Drupal\search_api\Item\Field;
+ use Drupal\taxonomy\Entity\Term;
+@@ -15,6 +17,8 @@ use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class HierarchicalFacetIntegrationTest extends FacetsTestBase {
+ 
+   use TaxonomyTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/IntegrationTest.php b/modules/facets_summary/tests/src/Functional/IntegrationTest.php
+index 0a5e79f..eda9d23 100644
+--- a/modules/facets_summary/tests/src/Functional/IntegrationTest.php
++++ b/modules/facets_summary/tests/src/Functional/IntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\facets\Functional\FacetsTestBase;
+ use Drupal\facets_summary\Entity\FacetsSummary;
+ use Drupal\facets_summary\Plugin\facets_summary\processor\ResetFacetsProcessor;
+@@ -12,6 +14,8 @@ use Drupal\views\Views;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class IntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonAnonTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonAnonTest.php
+index 890c359..a32166e 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonAnonTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryJsonAnonTest extends FacetSummaryResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonBasicAuthTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonBasicAuthTest.php
+index 74350ef..8f96725 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonBasicAuthTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryJsonBasicAuthTest extends FacetSummaryResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonCookieTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonCookieTest.php
+index 2896585..dc72163 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonCookieTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryJsonCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryJsonCookieTest extends FacetSummaryResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlAnonTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlAnonTest.php
+index 8336b3c..eeeaab4 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlAnonTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryXmlAnonTest extends FacetSummaryResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlBasicAuthTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlBasicAuthTest.php
+index afb610e..e4a013b 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlBasicAuthTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryXmlBasicAuthTest extends FacetSummaryResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlCookieTest.php b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlCookieTest.php
+index 25adb97..154b770 100644
+--- a/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlCookieTest.php
++++ b/modules/facets_summary/tests/src/Functional/Rest/FacetSummaryXmlCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets_summary\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSummaryXmlCookieTest extends FacetSummaryResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/modules/facets_summary/tests/src/Kernel/SummaryEntityTest.php b/modules/facets_summary/tests/src/Kernel/SummaryEntityTest.php
+index cd41404..4cae860 100644
+--- a/modules/facets_summary/tests/src/Kernel/SummaryEntityTest.php
++++ b/modules/facets_summary/tests/src/Kernel/SummaryEntityTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_summary\Kernel;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets_summary\Entity\FacetsSummary;
+ use Drupal\facets_summary\Plugin\facets_summary\processor\ShowCountProcessor;
+ use Drupal\facets_summary\Processor\ProcessorInterface;
+@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @coversDefaultClass \Drupal\facets_summary\Entity\FacetsSummary
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class SummaryEntityTest extends KernelTestBase {
+ 
+   /**
+diff --git a/modules/facets_summary/tests/src/Unit/Plugin/Processor/ResetFacetsProcessorTest.php b/modules/facets_summary/tests/src/Unit/Plugin/Processor/ResetFacetsProcessorTest.php
+index 7cc3e3f..ea7cb7c 100644
+--- a/modules/facets_summary/tests/src/Unit/Plugin/Processor/ResetFacetsProcessorTest.php
++++ b/modules/facets_summary/tests/src/Unit/Plugin/Processor/ResetFacetsProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_summary\Unit\Plugin\Processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\Core\StringTranslation\TranslationInterface;
+@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets_summary\Plugin\facets_summary\processor\ResetFacetsProcessor
+  */
++#[Group('facets')]
+ class ResetFacetsProcessorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+diff --git a/modules/facets_summary/tests/src/Unit/Plugin/Processor/ShowTextWhenEmptyProcessorTest.php b/modules/facets_summary/tests/src/Unit/Plugin/Processor/ShowTextWhenEmptyProcessorTest.php
+index e2ddf10..0f46340 100644
+--- a/modules/facets_summary/tests/src/Unit/Plugin/Processor/ShowTextWhenEmptyProcessorTest.php
++++ b/modules/facets_summary/tests/src/Unit/Plugin/Processor/ShowTextWhenEmptyProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets_summary\Unit\Plugin\Processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\Core\StringTranslation\TranslatableMarkup;
+@@ -15,6 +16,7 @@ use Drupal\facets_summary\Plugin\facets_summary\processor\ShowTextWhenEmptyProce
+  * @group facets
+  * @coversDefaultClass \Drupal\facets_summary\Plugin\facets_summary\processor\ShowTextWhenEmptyProcessor
+  */
++#[Group('facets')]
+ class ShowTextWhenEmptyProcessorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+diff --git a/src/Attribute/FacetsFacetSource.php b/src/Attribute/FacetsFacetSource.php
+new file mode 100644
+index 0000000..f41216f
+--- /dev/null
++++ b/src/Attribute/FacetsFacetSource.php
+@@ -0,0 +1,29 @@
++<?php
++
++namespace Drupal\facets\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Facets facet source attribute.
++ *
++ * @see \Drupal\facets\FacetSource\FacetSourcePluginManager
++ * @see \Drupal\facets\FacetSource\FacetSourcePluginInterface
++ * @see \Drupal\facets\FacetSource\FacetSourcePluginBase
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FacetsFacetSource extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    // @codingStandardsIgnoreStart
++    public readonly ?string $display_id = NULL,
++    // @codingStandardsIgnoreEnd
++  ) {}
++
++}
+diff --git a/src/Attribute/FacetsHierarchy.php b/src/Attribute/FacetsHierarchy.php
+new file mode 100644
+index 0000000..3355c30
+--- /dev/null
++++ b/src/Attribute/FacetsHierarchy.php
+@@ -0,0 +1,26 @@
++<?php
++
++namespace Drupal\facets\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Facets Hierarchy attribute.
++ *
++ * @see \Drupal\facets\Hierarchy\HierarchyPluginManager
++ * @see plugin_api
++ *
++ * @ingroup plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FacetsHierarchy extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/FacetsProcessor.php b/src/Attribute/FacetsProcessor.php
+new file mode 100644
+index 0000000..f10ca53
+--- /dev/null
++++ b/src/Attribute/FacetsProcessor.php
+@@ -0,0 +1,30 @@
++<?php
++
++namespace Drupal\facets\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Facets Processor attribute.
++ *
++ * @see \Drupal\facets\Processor\ProcessorPluginManager
++ * @see plugin_api
++ *
++ * @ingroup plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FacetsProcessor extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    public readonly ?array $stages = NULL,
++    // @codingStandardsIgnoreStart
++    public readonly bool $default_enabled = FALSE,
++    // @codingStandardsIgnoreEnd
++  ) {}
++
++}
+diff --git a/src/Attribute/FacetsQueryType.php b/src/Attribute/FacetsQueryType.php
+new file mode 100644
+index 0000000..5db7d4c
+--- /dev/null
++++ b/src/Attribute/FacetsQueryType.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace Drupal\facets\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Facets query type attribute.
++ *
++ * @see \Drupal\facets\QueryType\QueryTypePluginManager
++ * @see plugin_api
++ *
++ * @ingroup plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FacetsQueryType extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/FacetsWidget.php b/src/Attribute/FacetsWidget.php
+new file mode 100644
+index 0000000..d596260
+--- /dev/null
++++ b/src/Attribute/FacetsWidget.php
+@@ -0,0 +1,27 @@
++<?php
++
++namespace Drupal\facets\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Facets Widget attribute.
++ *
++ * @see \Drupal\facets\Widget\WidgetPluginManager
++ * @see plugin_api
++ *
++ * @ingroup plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class FacetsWidget extends Plugin {
++
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $label = NULL,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    public readonly array $queryType = [],
++  ) {}
++
++}
+diff --git a/src/FacetListBuilder.php b/src/FacetListBuilder.php
+index d89d7a2..9477503 100644
+--- a/src/FacetListBuilder.php
++++ b/src/FacetListBuilder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\facets;
+ 
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Config\Entity\DraggableListBuilder;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Form\FormStateInterface;
+@@ -52,8 +53,9 @@ class FacetListBuilder extends DraggableListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  public function getDefaultOperations(EntityInterface $entity) {
+-    $operations = parent::getDefaultOperations($entity);
++  public function getDefaultOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL) {
++    $cacheability ??= new CacheableMetadata();
++    $operations = parent::getDefaultOperations($entity, $cacheability);
+ 
+     if ($entity instanceof FacetInterface) {
+ 
+diff --git a/src/FacetSource/FacetSourcePluginManager.php b/src/FacetSource/FacetSourcePluginManager.php
+index 7bb4ef2..170f13b 100644
+--- a/src/FacetSource/FacetSourcePluginManager.php
++++ b/src/FacetSource/FacetSourcePluginManager.php
+@@ -6,7 +6,8 @@ use Drupal\Component\Plugin\Exception\PluginException;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+-use Drupal\facets\Annotation\FacetsFacetSource;
++use Drupal\facets\Annotation\FacetsFacetSource as FacetsFacetSourceAnnotation;
++use Drupal\facets\Attribute\FacetsFacetSource as FacetsFacetSourceAttribute;
+ 
+ /**
+  * Manages facet source plugins.
+@@ -21,7 +22,7 @@ class FacetSourcePluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/facets/facet_source', $namespaces, $module_handler, FacetSourcePluginInterface::class, FacetsFacetSource::class);
++    parent::__construct('Plugin/facets/facet_source', $namespaces, $module_handler, FacetSourcePluginInterface::class, FacetsFacetSourceAttribute::class, FacetsFacetSourceAnnotation::class);
+     $this->setCacheBackend($cache_backend, 'facet_source_plugins');
+   }
+ 
+diff --git a/src/Hierarchy/HierarchyPluginManager.php b/src/Hierarchy/HierarchyPluginManager.php
+index 005c146..0315b79 100644
+--- a/src/Hierarchy/HierarchyPluginManager.php
++++ b/src/Hierarchy/HierarchyPluginManager.php
+@@ -6,7 +6,8 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+-use Drupal\facets\Annotation\FacetsHierarchy;
++use Drupal\facets\Annotation\FacetsHierarchy as FacetsHierarchyAnnotation;
++use Drupal\facets\Attribute\FacetsHierarchy as FacetsHierarchyAttribute;
+ 
+ /**
+  * Manages Hierarchy plugins.
+@@ -23,7 +24,7 @@ class HierarchyPluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/facets/hierarchy', $namespaces, $module_handler, HierarchyInterface::class, FacetsHierarchy::class);
++    parent::__construct('Plugin/facets/hierarchy', $namespaces, $module_handler, HierarchyInterface::class, FacetsHierarchyAttribute::class, FacetsHierarchyAnnotation::class);
+     $this->setCacheBackend($cache_backend, 'facets_hierarchy');
+   }
+ 
+diff --git a/src/Hook/FacetsHooks.php b/src/Hook/FacetsHooks.php
+new file mode 100644
+index 0000000..9b8111b
+--- /dev/null
++++ b/src/Hook/FacetsHooks.php
+@@ -0,0 +1,347 @@
++<?php
++
++namespace Drupal\facets\Hook;
++
++use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\Url;
++use Drupal\Core\Link;
++use Drupal\facets\FacetInterface;
++use Drupal\Core\Breadcrumb\Breadcrumb;
++use Drupal\Core\Logger\RfcLogLevel;
++use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
++use Drupal\Component\Utility\Html;
++use Drupal\facets\Entity\Facet;
++use Drupal\facets\Entity\FacetSource;
++use Drupal\views\Entity\View;
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\Entity\EntityInterface;
++use Drupal\Core\Routing\RouteMatchInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for facets.
++ */
++class FacetsHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_help().
++   */
++  #[Hook('help')]
++  public function help($route_name, RouteMatchInterface $route_match) {
++    switch ($route_name) {
++      // Main module help for the facets module.
++      case 'help.page.facets':
++        $output = '';
++        $output .= '<h3>' . $this->t('About') . '</h3>';
++        $output .= '<p>' . $this->t('Facets test') . '</p>';
++        return $output;
++
++      case 'entity.facets_facet.collection':
++        $output = '';
++        $output .= '<p>' . $this->t('Below is a list of facets grouped by facetsources they are associated with. A facetsource is the instance where the facet does the actual filtering, for example a View on a Search API index.') . '</p>';
++        $output .= '<p>' . $this->t('The facets weight can be changed with drag and drop within the same facet source. Although you can drag and drop a facet under any facet source, this change will not be performed on save.') . '</p>';
++        return $output;
++    }
++  }
++
++  /**
++   * Implements hook_theme().
++   */
++  #[Hook('theme')]
++  public function theme($existing, $type, $theme, $path) {
++    return [
++      'facets_result_item' => [
++        'variables' => [
++          'facet' => NULL,
++          'raw_value' => '',
++          'value' => '',
++          'show_count' => FALSE,
++          'count' => NULL,
++          'is_active' => FALSE,
++        ],
++      ],
++      'facets_item_list' => [
++        'variables' => [
++          'facet' => NULL,
++          'items' => [],
++          'title' => '',
++          'list_type' => 'ul',
++          'wrapper_attributes' => [],
++          'attributes' => [],
++          'empty' => NULL,
++          'context' => [],
++        ],
++      ],
++      'facets_views_plugin' => [
++        'variables' => [
++          'content' => [],
++        ],
++      ],
++    ];
++  }
++
++  /**
++   * Implements hook_entity_presave().
++   *
++   * We implement this to make sure that a facet gets removed on view updates, so
++   * we don't get broken facet blocks.
++   */
++  #[Hook('entity_presave')]
++  public function entityPresave(EntityInterface $entity) {
++    $original = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2', fn() => $entity->getOriginal(), fn() => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $entity->getOriginal(), fn() => $entity->original) ?? NULL);
++    // Make sure that we only react on view entities with changed displays.
++    if ($entity instanceof View && $original) {
++      if ($original->get('display') != $entity->get('display')) {
++        /** @var \Drupal\facets\FacetSource\FacetSourcePluginManager $facet_source_plugin_manager */
++        $facet_source_plugin_manager = \Drupal::getContainer()->get('plugin.manager.facets.facet_source');
++        $definitions = $facet_source_plugin_manager->getDefinitions();
++        // Setup an array of sources that are deleted.
++        $sources = [];
++        foreach ($original->get('display') as $k => $display) {
++          // Check if the current display is also a facet source plugin and that
++          // is removed from the view. We use the double underscore here to make
++          // sure that we use core convention of "plugin:derived_plugin".
++          $facets_source_plugin_id = 'search_api:views_' . $display['display_plugin'] . '__' . $entity->id() . '__' . $display['id'];
++          if (array_key_exists($facets_source_plugin_id, $definitions) && !array_key_exists($k, $entity->get('display'))) {
++            $entity_id = str_replace(':', '__', $facets_source_plugin_id);
++            $source_entity = FacetSource::load($entity_id);
++            $sources[] = $facets_source_plugin_id;
++            if (!is_null($source_entity)) {
++              $source_entity->delete();
++            }
++          }
++        }
++        // Loop over all deleted sources and delete the facets that were linked to
++        // that source.
++        if (count($sources) > 0) {
++          /** @var \Drupal\facets\FacetManager\DefaultFacetManager $fm */
++          $fm = \Drupal::getContainer()->get('facets.manager');
++          foreach ($sources as $source) {
++            $facets = $fm->getFacetsByFacetSourceId($source);
++            foreach ($facets as $facet) {
++              $facet->delete();
++            }
++          }
++        }
++        $facet_source_plugin_manager->clearCachedDefinitions();
++      }
++    }
++  }
++
++  /**
++   * Implements hook_ENTITY_TYPE_insert() for View entities.
++   */
++  #[Hook('view_insert')]
++  public function viewInsert(View $view) {
++    // Facet source plugins are derived from Search API View displays. Clear their
++    // definitions so newly created or duplicated Views are immediately available
++    // as facet sources without requiring a full cache rebuild.
++    \Drupal::service('plugin.manager.facets.facet_source')->clearCachedDefinitions();
++  }
++
++  /**
++   * Implements hook_preprocess_block().
++   *
++   * Adds a class for the widget to the facet block to allow for more specific
++   * styling.
++   */
++  #[Hook('preprocess_block')]
++  public function preprocessBlock(&$variables) {
++    if ($variables['configuration']['provider'] == 'facets') {
++      // Hide the block if it's empty.
++      if (!empty($variables['elements']['content'][0]['#attributes']['class']) && in_array('facet-hidden', $variables['elements']['content'][0]['#attributes']['class'])) {
++        // Add the Drupal class for hiding this for everyone, including screen
++        // readers. See hidden.module.css in the core system module.
++        $variables['attributes']['class'][] = 'hidden';
++      }
++      if (!empty($variables['derivative_plugin_id'])) {
++        $facet = Facet::load($variables['derivative_plugin_id']);
++        $variables['attributes']['class'][] = 'block-facet--' . Html::cleanCssIdentifier($facet->getWidget()['type']);
++      }
++    }
++  }
++
++  /**
++   * Implements hook_entity_predelete().
++   *
++   * We implement this hook to make sure that facet source plugins are cleared
++   * when a view is deleted. It also deletes facets that are created on those
++   * plugins.
++   */
++  #[Hook('entity_predelete')]
++  public function entityPredelete(EntityInterface $entity) {
++    if ($entity instanceof View) {
++      $facet_source_plugin_manager = \Drupal::getContainer()->get('plugin.manager.facets.facet_source');
++      $definitions = $facet_source_plugin_manager->getDefinitions();
++      if (!is_array($definitions)) {
++        return;
++      }
++      foreach ($definitions as $plugin_id => $definition) {
++        if (strpos($plugin_id, 'search_api:' . $entity->id() . '__') !== FALSE) {
++          try {
++            $facetManager = \Drupal::getContainer()->get('facets.manager');
++          }
++          catch (ServiceNotFoundException $e) {
++            \Drupal::logger('facets')->log(RfcLogLevel::DEBUG, 'Facet manager not found on trying to delete a view.');
++            return;
++          }
++          $facets = $facetManager->getFacetsByFacetSourceId($plugin_id);
++          foreach ($facets as $facet) {
++            $facet->delete();
++          }
++        }
++      }
++      // Clear cached plugin definitions for facet source to make sure we don't
++      // show stale data.
++      $facet_source_plugin_manager->clearCachedDefinitions();
++    }
++  }
++
++  /**
++   * Implements hook_system_breadcrumb_alter().
++   */
++  #[Hook('system_breadcrumb_alter')]
++  public function systemBreadcrumbAlter(Breadcrumb &$breadcrumb, RouteMatchInterface $route_match, array $context) {
++    /** @var \Drupal\facets\FacetSource\FacetSourcePluginManager $facet_source_manager */
++    $facet_source_manager = \Drupal::service('plugin.manager.facets.facet_source');
++    /** @var \Drupal\facets\FacetManager\DefaultFacetManager $facet_manager */
++    $facet_manager = \Drupal::service('facets.manager');
++    /** @var \Drupal\Core\Entity\EntityTypeManager $entity_type_manager */
++    $entity_type_manager = \Drupal::service('entity_type.manager');
++    /** @var \Drupal\Core\Entity\EntityStorageInterface $facet_source_storage */
++    $facet_source_storage = $entity_type_manager->getStorage('facets_facet_source');
++    $facet_sources_definitions = $facet_source_manager->getDefinitions();
++    $facets_url_generator = \Drupal::service('facets.utility.url_generator');
++    // No facet sources found, so don't do anything.
++    if (empty($facet_sources_definitions)) {
++      return;
++    }
++    foreach ($facet_sources_definitions as $definition) {
++      /** @var \Drupal\facets\FacetSource\FacetSourcePluginBase $facet_source_plugin */
++      $facetsource_id = $definition['id'];
++      $facet_source_plugin = $facet_source_manager->createInstance($facetsource_id);
++      // If the current facet source is not being rendered, don't do anything with
++      // these facet sources.
++      if (!$facet_source_plugin->isRenderedInCurrentRequest()) {
++        continue;
++      }
++      $source_id = str_replace(':', '__', $facetsource_id);
++      /** @var \Drupal\facets\FacetSourceInterface $facet_source */
++      $facet_source = $facet_source_storage->load($source_id);
++      // If the facet source is not loaded, or the facet source doesn't have
++      // breadcrumbs enabled, don't do anything.
++      if (!($facet_source && !empty($facet_source->getBreadcrumbSettings()['active']))) {
++        continue;
++      }
++      // Add the required cacheability metadata.
++      $breadcrumb->addCacheContexts([
++        'url',
++      ]);
++      $breadcrumb->addCacheableDependency($facet_source);
++      // Process the facets if they are not already processed.
++      $facet_manager->processFacets($facetsource_id);
++      $facets = $facet_manager->getFacetsByFacetSourceId($facetsource_id);
++      // Sort facets by weight.
++      uasort($facets, function (FacetInterface $a, FacetInterface $b) {
++          return (int) $a->getWeight() - $b->getWeight();
++      });
++      /** @var \Drupal\facets\UrlProcessor\UrlProcessorPluginManager $url_processor_manager */
++      $url_processor_manager = \Drupal::service('plugin.manager.facets.url_processor');
++      // Get active facets and results to use them at building the crumbs.
++      $active_results = [];
++      $active_facets = [];
++      foreach ($facets as $facet) {
++        if (count($facet->getActiveItems()) > 0) {
++          // Add the facet as a cacheable dependency.
++          $breadcrumb->addCacheableDependency($facet);
++          /** @var \Drupal\facets\UrlProcessor\UrlProcessorInterface $url_processor */
++          $url_processor = $url_processor_manager->createInstance($facet_source->getUrlProcessorName(), [
++            'facet' => $facet,
++          ]);
++          $facet_manager->build($facet);
++          foreach ($facet->getResults() as $result) {
++            if ($result->isActive() || $result->hasActiveChildren()) {
++              // Clone the result so we can mark it as inactive to be added to the
++              // url parameters when calling buildUrls.
++              $cloned_result = clone $result;
++              $cloned_result->setActiveState(FALSE);
++              $active_results[$facet->id()][] = $cloned_result;
++            }
++          }
++          if (!empty($active_results[$facet->getUrlAlias()])) {
++            $url_processor->buildUrls($facet, $active_results[$facet->getUrlAlias()]);
++          }
++          $active_facets[$facet->id()] = $facet;
++        }
++      }
++      // @todo find a better way to construct the url for a crumb maybe url
++      // processor will have a function to get params for a result
++      // without all the other request parameters; with this we could implement:
++      // @see https://www.drupal.org/node/2861586
++      // @todo handle not grouped facets.
++      /** @var \Drupal\facets\Result\ResultInterface[] $facet_results */
++      foreach ($active_results as $facet_id => $facet_results) {
++        $facet_used_result[$facet_id] = [];
++        $facet_crumb_items = [];
++        // Because we can't get the desired display value trough a url processor
++        // method we iterate each result url and remove the facet params that
++        // haven't been used on previous crumbs.
++        foreach ($facet_results as $res) {
++          $facet_used_result[$facet_id][] = $res->getRawValue();
++          $facet_crumb_items[] = $res->getDisplayValue();
++        }
++        sort($facet_crumb_items);
++        $facet_url = $facets_url_generator->getUrl($facet_used_result, FALSE);
++        if (!empty($facet_source->getBreadcrumbSettings()['before'])) {
++          $crumb_text = $active_facets[$facet_id]->label() . ': ' . implode(', ', $facet_crumb_items);
++        }
++        else {
++          $crumb_text = implode(', ', $facet_crumb_items);
++        }
++        $link = Link::fromTextAndUrl($crumb_text, $facet_url);
++        $breadcrumb->addLink($link);
++      }
++    }
++  }
++
++  /**
++   * Implements hook_language_switch_links_alter().
++   */
++  #[Hook('language_switch_links_alter')]
++  public function languageSwitchLinksAlter(array &$links, $type, Url $url) {
++    /** @var \Drupal\facets\LanguageSwitcherLinksAlterer $alterer */
++    $alterer = \Drupal::service('facets.language_switcher_links_alterer');
++    $alterer->alter($links, $type, $url);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter().
++   */
++  #[Hook('form_facets_facet_form_alter')]
++  public function formFacetsFacetFormAlter(&$form, FormStateInterface $form_state, $form_id) {
++    $facet_sources = [];
++    foreach (\Drupal::service('plugin.manager.facets.facet_source')->getDefinitions() as $facet_source_id => $definition) {
++      $facet_sources[$definition['id']] = !empty($definition['label']) ? $definition['label'] : $facet_source_id;
++    }
++    if (count($facet_sources) == 0) {
++      unset($form['actions']);
++    }
++  }
++
++  /**
++   * Implements hook_theme_suggestions_HOOK().
++   */
++  #[Hook('theme_suggestions_facets_result_item')]
++  public function themeSuggestionsFacetsResultItem(array $variables) {
++    $suggestions = [];
++    $facet = $variables['facet'];
++    if ($facet instanceof FacetInterface) {
++      $suggestions[] = 'facets_result_item__' . $facet->getWidget()['type'];
++      $suggestions[] = 'facets_result_item__' . $facet->getWidget()['type'] . '__' . $facet->id();
++    }
++    return $suggestions;
++  }
++
++}
+diff --git a/src/Processor/ProcessorPluginManager.php b/src/Processor/ProcessorPluginManager.php
+index edc6269..341a194 100644
+--- a/src/Processor/ProcessorPluginManager.php
++++ b/src/Processor/ProcessorPluginManager.php
+@@ -7,7 +7,8 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+ use Drupal\Core\StringTranslation\TranslationInterface;
+-use Drupal\facets\Annotation\FacetsProcessor;
++use Drupal\facets\Annotation\FacetsProcessor as FacetsProcessorAnnotation;
++use Drupal\facets\Attribute\FacetsProcessor as FacetsProcessorAttribute;
+ 
+ /**
+  * Manages processor plugins.
+@@ -25,7 +26,7 @@ class ProcessorPluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler, TranslationInterface $translation) {
+-    parent::__construct('Plugin/facets/processor', $namespaces, $module_handler, ProcessorInterface::class, FacetsProcessor::class);
++    parent::__construct('Plugin/facets/processor', $namespaces, $module_handler, ProcessorInterface::class, FacetsProcessorAttribute::class, FacetsProcessorAnnotation::class);
+     $this->setCacheBackend($cache_backend, 'facets_processors');
+     $this->setStringTranslation($translation);
+   }
+diff --git a/src/QueryType/QueryTypePluginManager.php b/src/QueryType/QueryTypePluginManager.php
+index 6bdf7f2..6dc3f09 100644
+--- a/src/QueryType/QueryTypePluginManager.php
++++ b/src/QueryType/QueryTypePluginManager.php
+@@ -5,7 +5,8 @@ namespace Drupal\facets\QueryType;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+-use Drupal\facets\Annotation\FacetsQueryType;
++use Drupal\facets\Annotation\FacetsQueryType as FacetsQueryTypeAnnotation;
++use Drupal\facets\Attribute\FacetsQueryType as FacetsQueryTypeAttribute;
+ 
+ /**
+  * Defines a plugin manager for query types.
+@@ -16,7 +17,7 @@ class QueryTypePluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/facets/query_type', $namespaces, $module_handler, QueryTypeInterface::class, FacetsQueryType::class);
++    parent::__construct('Plugin/facets/query_type', $namespaces, $module_handler, QueryTypeInterface::class, FacetsQueryTypeAttribute::class, FacetsQueryTypeAnnotation::class);
+     $this->setCacheBackend($cache_backend, 'facet_query_type_plugins');
+   }
+ 
+diff --git a/src/UrlProcessor/UrlProcessorPluginManager.php b/src/UrlProcessor/UrlProcessorPluginManager.php
+index 2b56a58..5cf8a3c 100644
+--- a/src/UrlProcessor/UrlProcessorPluginManager.php
++++ b/src/UrlProcessor/UrlProcessorPluginManager.php
+@@ -6,7 +6,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+-use Drupal\facets\Annotation\FacetsUrlProcessor;
++use Drupal\facets\Annotation\FacetsUrlProcessor as FacetsUrlProcessorAnnotation;
+ use Drupal\facets\Attribute\FacetsUrlProcessor as FacetsUrlProcessorAttribute;
+ 
+ /**
+@@ -25,7 +25,7 @@ class UrlProcessorPluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/facets/url_processor', $namespaces, $module_handler, UrlProcessorInterface::class, FacetsUrlProcessorAttribute::class, FacetsUrlProcessor::class);
++    parent::__construct('Plugin/facets/url_processor', $namespaces, $module_handler, UrlProcessorInterface::class, FacetsUrlProcessorAttribute::class, FacetsUrlProcessorAnnotation::class);
+     $this->alterInfo('facets_url_processors_info');
+     $this->setCacheBackend($cache_backend, 'facets_url_processors');
+   }
+diff --git a/src/Widget/WidgetPluginManager.php b/src/Widget/WidgetPluginManager.php
+index 1dd50ed..4e344a3 100644
+--- a/src/Widget/WidgetPluginManager.php
++++ b/src/Widget/WidgetPluginManager.php
+@@ -5,7 +5,8 @@ namespace Drupal\facets\Widget;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+-use Drupal\facets\Annotation\FacetsWidget;
++use Drupal\facets\Annotation\FacetsWidget as FacetsWidgetAnnotation;
++use Drupal\facets\Attribute\FacetsWidget as FacetsWidgetAttribute;
+ 
+ /**
+  * Defines a plugin manager for widgets.
+@@ -16,7 +17,7 @@ class WidgetPluginManager extends DefaultPluginManager {
+    * {@inheritdoc}
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/facets/widget', $namespaces, $module_handler, WidgetPluginInterface::class, FacetsWidget::class);
++    parent::__construct('Plugin/facets/widget', $namespaces, $module_handler, WidgetPluginInterface::class, FacetsWidgetAttribute::class, FacetsWidgetAnnotation::class);
+     $this->alterInfo('widget_plugin_info');
+     $this->setCacheBackend($cache_backend, 'facet_widget_plugins');
+   }
+diff --git a/tests/facets_processors_collection/facets_processors_collection.module b/tests/facets_processors_collection/facets_processors_collection.module
+index 0861b62..20742a5 100644
+--- a/tests/facets_processors_collection/facets_processors_collection.module
++++ b/tests/facets_processors_collection/facets_processors_collection.module
+@@ -1,5 +1,12 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\facets_processors_collection\Hook\FacetsProcessorsCollectionHooks;
++
+ /**
+  * @file
+  * The facets processors collection module.
+@@ -8,12 +15,7 @@
+ /**
+  * Implements hook_facets_search_api_query_type_mapping_alter().
+  */
++#[LegacyHook]
+ function facets_processors_collection_facets_search_api_query_type_mapping_alter($backend_plugin_id, array &$query_types) {
+-  if (
+-    !empty($query_types['string'])
+-    && $query_types['string'] === 'search_api_string'
+-    && \Drupal::state()->get('facets_processors_collection_alter_string_query_handler', FALSE)
+-  ) {
+-    $query_types['string'] = 'search_api_string_cached';
+-  }
++  \Drupal::service(FacetsProcessorsCollectionHooks::class)->facetsSearchApiQueryTypeMappingAlter($backend_plugin_id, $query_types);
+ }
+diff --git a/tests/facets_processors_collection/facets_processors_collection.services.yml b/tests/facets_processors_collection/facets_processors_collection.services.yml
+index 4e9e133..51ed54b 100644
+--- a/tests/facets_processors_collection/facets_processors_collection.services.yml
++++ b/tests/facets_processors_collection/facets_processors_collection.services.yml
+@@ -26,3 +26,7 @@ services:
+       type: query_type_plugin
+     tags:
+       - { name: cache.context }
++
++  Drupal\facets_processors_collection\Hook\FacetsProcessorsCollectionHooks:
++    class: Drupal\facets_processors_collection\Hook\FacetsProcessorsCollectionHooks
++    autowire: true
+diff --git a/tests/facets_processors_collection/src/Hook/FacetsProcessorsCollectionHooks.php b/tests/facets_processors_collection/src/Hook/FacetsProcessorsCollectionHooks.php
+new file mode 100644
+index 0000000..4db4fc9
+--- /dev/null
++++ b/tests/facets_processors_collection/src/Hook/FacetsProcessorsCollectionHooks.php
+@@ -0,0 +1,26 @@
++<?php
++
++namespace Drupal\facets_processors_collection\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++
++/**
++ * Hook implementations for facets_processors_collection.
++ */
++class FacetsProcessorsCollectionHooks {
++  /**
++   * @file
++   * The facets processors collection module.
++   */
++
++  /**
++   * Implements hook_facets_search_api_query_type_mapping_alter().
++   */
++  #[Hook('facets_search_api_query_type_mapping_alter')]
++  public function facetsSearchApiQueryTypeMappingAlter($backend_plugin_id, array &$query_types) {
++    if (!empty($query_types['string']) && $query_types['string'] === 'search_api_string' && \Drupal::state()->get('facets_processors_collection_alter_string_query_handler', FALSE)) {
++      $query_types['string'] = 'search_api_string_cached';
++    }
++  }
++
++}
+diff --git a/tests/src/Functional/AggregatedFieldTest.php b/tests/src/Functional/AggregatedFieldTest.php
+index 220f519..105df36 100644
+--- a/tests/src/Functional/AggregatedFieldTest.php
++++ b/tests/src/Functional/AggregatedFieldTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\entity_test\Entity\EntityTestMulRevChanged;
+ use Drupal\search_api\Entity\Index;
+ use Drupal\search_api\Plugin\search_api\processor\Property\AggregatedFieldProperty;
+@@ -13,6 +15,8 @@ use Drupal\user\Entity\User;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class AggregatedFieldTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/BreadcrumbIntegrationTest.php b/tests/src/Functional/BreadcrumbIntegrationTest.php
+index 60f0be1..adaf22d 100644
+--- a/tests/src/Functional/BreadcrumbIntegrationTest.php
++++ b/tests/src/Functional/BreadcrumbIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Component\Utility\UrlHelper;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Component\Utility\UrlHelper;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class BreadcrumbIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/FacetSourceTest.php b/tests/src/Functional/FacetSourceTest.php
+index 8ef6053..6dceb97 100644
+--- a/tests/src/Functional/FacetSourceTest.php
++++ b/tests/src/Functional/FacetSourceTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests the functionality of the facet source config entity.
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/FacetsUrlGeneratorTest.php b/tests/src/Functional/FacetsUrlGeneratorTest.php
+index afc58bb..3a4e6e5 100644
+--- a/tests/src/Functional/FacetsUrlGeneratorTest.php
++++ b/tests/src/Functional/FacetsUrlGeneratorTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\facets\Entity\Facet;
+ use Symfony\Component\HttpFoundation\Request;
+ 
+@@ -10,6 +12,8 @@ use Symfony\Component\HttpFoundation\Request;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetsUrlGeneratorTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/HierarchicalFacetIntegrationTest.php b/tests/src/Functional/HierarchicalFacetIntegrationTest.php
+index e9307e8..36962d8 100644
+--- a/tests/src/Functional/HierarchicalFacetIntegrationTest.php
++++ b/tests/src/Functional/HierarchicalFacetIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Language\LanguageInterface;
+ use Drupal\search_api\Item\Field;
+ use Drupal\taxonomy\Entity\Term;
+@@ -13,6 +15,8 @@ use Drupal\Tests\taxonomy\Traits\TaxonomyTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class HierarchicalFacetIntegrationTest extends FacetsTestBase {
+ 
+   use TaxonomyTestTrait;
+diff --git a/tests/src/Functional/IntegrationCacheTest.php b/tests/src/Functional/IntegrationCacheTest.php
+index 24674c4..97deb52 100644
+--- a/tests/src/Functional/IntegrationCacheTest.php
++++ b/tests/src/Functional/IntegrationCacheTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Url;
+ use Drupal\facets\FacetInterface;
+ use Drupal\facets\Plugin\facets\query_type\SearchApiDate;
+@@ -11,6 +13,8 @@ use Drupal\facets\Plugin\facets\query_type\SearchApiDate;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class IntegrationCacheTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/IntegrationTest.php b/tests/src/Functional/IntegrationTest.php
+index 4cb65f8..6ecfd48 100644
+--- a/tests/src/Functional/IntegrationTest.php
++++ b/tests/src/Functional/IntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Url;
+ use Drupal\facets\Plugin\facets\query_type\SearchApiDate;
+ use Drupal\views\Entity\View;
+@@ -12,6 +14,8 @@ use Drupal\views\Views;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class IntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/LanguageIntegrationTest.php b/tests/src/Functional/LanguageIntegrationTest.php
+index 75b9076..a94a4f9 100644
+--- a/tests/src/Functional/LanguageIntegrationTest.php
++++ b/tests/src/Functional/LanguageIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Language\LanguageInterface;
+ use Drupal\language\Entity\ConfigurableLanguage;
+ 
+@@ -10,6 +12,8 @@ use Drupal\language\Entity\ConfigurableLanguage;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class LanguageIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/ProcessorIntegrationTest.php b/tests/src/Functional/ProcessorIntegrationTest.php
+index 9513892..527129b 100644
+--- a/tests/src/Functional/ProcessorIntegrationTest.php
++++ b/tests/src/Functional/ProcessorIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\entity_test\EntityTestHelper;
+ use Drupal\field\Entity\FieldConfig;
+ use Drupal\field\Entity\FieldStorageConfig;
+@@ -12,6 +14,8 @@ use Drupal\search_api\Item\Field;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class ProcessorIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/Rest/FacetJsonAnonTest.php b/tests/src/Functional/Rest/FacetJsonAnonTest.php
+index d7cf6d8..52e4a8c 100644
+--- a/tests/src/Functional/Rest/FacetJsonAnonTest.php
++++ b/tests/src/Functional/Rest/FacetJsonAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetJsonAnonTest extends FacetResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetJsonBasicAuthTest.php b/tests/src/Functional/Rest/FacetJsonBasicAuthTest.php
+index 22e5cca..194085b 100644
+--- a/tests/src/Functional/Rest/FacetJsonBasicAuthTest.php
++++ b/tests/src/Functional/Rest/FacetJsonBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetJsonBasicAuthTest extends FacetResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetJsonCookieTest.php b/tests/src/Functional/Rest/FacetJsonCookieTest.php
+index daaf7d2..dd7ccfc 100644
+--- a/tests/src/Functional/Rest/FacetJsonCookieTest.php
++++ b/tests/src/Functional/Rest/FacetJsonCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetJsonCookieTest extends FacetResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceJsonAnonTest.php b/tests/src/Functional/Rest/FacetSourceJsonAnonTest.php
+index b4e60b4..be9195f 100644
+--- a/tests/src/Functional/Rest/FacetSourceJsonAnonTest.php
++++ b/tests/src/Functional/Rest/FacetSourceJsonAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceJsonAnonTest extends FacetSourceResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceJsonBasicAuthTest.php b/tests/src/Functional/Rest/FacetSourceJsonBasicAuthTest.php
+index caff31a..3de6877 100644
+--- a/tests/src/Functional/Rest/FacetSourceJsonBasicAuthTest.php
++++ b/tests/src/Functional/Rest/FacetSourceJsonBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceJsonBasicAuthTest extends FacetSourceResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceJsonCookieTest.php b/tests/src/Functional/Rest/FacetSourceJsonCookieTest.php
+index 6b1c985..f91a8ca 100644
+--- a/tests/src/Functional/Rest/FacetSourceJsonCookieTest.php
++++ b/tests/src/Functional/Rest/FacetSourceJsonCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceJsonCookieTest extends FacetSourceResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceXmlAnonTest.php b/tests/src/Functional/Rest/FacetSourceXmlAnonTest.php
+index b08ff90..a58eeb4 100644
+--- a/tests/src/Functional/Rest/FacetSourceXmlAnonTest.php
++++ b/tests/src/Functional/Rest/FacetSourceXmlAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceXmlAnonTest extends FacetSourceResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceXmlBasicAuthTest.php b/tests/src/Functional/Rest/FacetSourceXmlBasicAuthTest.php
+index 42ba364..1b81351 100644
+--- a/tests/src/Functional/Rest/FacetSourceXmlBasicAuthTest.php
++++ b/tests/src/Functional/Rest/FacetSourceXmlBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceXmlBasicAuthTest extends FacetSourceResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetSourceXmlCookieTest.php b/tests/src/Functional/Rest/FacetSourceXmlCookieTest.php
+index c94e50e..eb530fc 100644
+--- a/tests/src/Functional/Rest/FacetSourceXmlCookieTest.php
++++ b/tests/src/Functional/Rest/FacetSourceXmlCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetSourceXmlCookieTest extends FacetSourceResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetXmlAnonTest.php b/tests/src/Functional/Rest/FacetXmlAnonTest.php
+index ac623cb..8375f79 100644
+--- a/tests/src/Functional/Rest/FacetXmlAnonTest.php
++++ b/tests/src/Functional/Rest/FacetXmlAnonTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\AnonResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetXmlAnonTest extends FacetResourceTestBase {
+ 
+   use AnonResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetXmlBasicAuthTest.php b/tests/src/Functional/Rest/FacetXmlBasicAuthTest.php
+index 1480399..0d3fcf3 100644
+--- a/tests/src/Functional/Rest/FacetXmlBasicAuthTest.php
++++ b/tests/src/Functional/Rest/FacetXmlBasicAuthTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetXmlBasicAuthTest extends FacetResourceTestBase {
+ 
+   use BasicAuthResourceTestTrait;
+diff --git a/tests/src/Functional/Rest/FacetXmlCookieTest.php b/tests/src/Functional/Rest/FacetXmlCookieTest.php
+index 1f6a477..d09d1dc 100644
+--- a/tests/src/Functional/Rest/FacetXmlCookieTest.php
++++ b/tests/src/Functional/Rest/FacetXmlCookieTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional\Rest;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\rest\Functional\CookieResourceTestTrait;
+ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrai
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class FacetXmlCookieTest extends FacetResourceTestBase {
+ 
+   use CookieResourceTestTrait;
+diff --git a/tests/src/Functional/UrlIntegrationTest.php b/tests/src/Functional/UrlIntegrationTest.php
+index 027ae86..de4173d 100644
+--- a/tests/src/Functional/UrlIntegrationTest.php
++++ b/tests/src/Functional/UrlIntegrationTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Component\Render\FormattableMarkup;
+ use Drupal\Core\Url;
+ use Drupal\facets\FacetInterface;
+@@ -14,6 +16,8 @@ use Drupal\views\Views;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class UrlIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/WidgetIntegrationTest.php b/tests/src/Functional/WidgetIntegrationTest.php
+index 8a402f5..07dc565 100644
+--- a/tests/src/Functional/WidgetIntegrationTest.php
++++ b/tests/src/Functional/WidgetIntegrationTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\facets\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests the overall functionality of the Facets admin UI.
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class WidgetIntegrationTest extends FacetsTestBase {
+ 
+   /**
+diff --git a/tests/src/FunctionalJavascript/WidgetJSTest.php b/tests/src/FunctionalJavascript/WidgetJSTest.php
+index b6925e4..6f9e3e4 100644
+--- a/tests/src/FunctionalJavascript/WidgetJSTest.php
++++ b/tests/src/FunctionalJavascript/WidgetJSTest.php
+@@ -4,6 +4,8 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets\FunctionalJavascript;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\facets\Entity\Facet;
+ 
+ /**
+@@ -11,6 +13,8 @@ use Drupal\facets\Entity\Facet;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ class WidgetJSTest extends JsBase {
+ 
+   /**
+diff --git a/tests/src/Kernel/Drupal10CompatibilityKernelTestBase.php b/tests/src/Kernel/Drupal10CompatibilityKernelTestBase.php
+index d529591..9ba8fa4 100644
+--- a/tests/src/Kernel/Drupal10CompatibilityKernelTestBase.php
++++ b/tests/src/Kernel/Drupal10CompatibilityKernelTestBase.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Kernel;
+ 
++use Prophecy\PhpUnit\ProphecyTrait;
+ use Drupal\KernelTests\KernelTestBase;
+ 
+ if (class_exists('\Prophecy\PhpUnit\ProphecyTrait')) {
+@@ -9,7 +10,7 @@ if (class_exists('\Prophecy\PhpUnit\ProphecyTrait')) {
+    * Drupal 10 version.
+    */
+   abstract class Drupal10CompatibilityKernelTestBase extends KernelTestBase {
+-    use \Prophecy\PhpUnit\ProphecyTrait;
++    use ProphecyTrait;
+ 
+   }
+ }
+diff --git a/tests/src/Kernel/Entity/FacetFacetSourceTest.php b/tests/src/Kernel/Entity/FacetFacetSourceTest.php
+index e1dead9..399c18d 100644
+--- a/tests/src/Kernel/Entity/FacetFacetSourceTest.php
++++ b/tests/src/Kernel/Entity/FacetFacetSourceTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Kernel\Entity;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\TypedData\DataDefinitionInterface;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Exception\InvalidQueryTypeException;
+@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @coversDefaultClass \Drupal\facets\Entity\Facet
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class FacetFacetSourceTest extends EntityKernelTestBase {
+ 
+   /**
+diff --git a/tests/src/Kernel/Entity/FacetSourceTest.php b/tests/src/Kernel/Entity/FacetSourceTest.php
+index 719a528..b514852 100644
+--- a/tests/src/Kernel/Entity/FacetSourceTest.php
++++ b/tests/src/Kernel/Entity/FacetSourceTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Kernel\Entity;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\FacetSource;
+ use Drupal\KernelTests\KernelTestBase;
+ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @coversDefaultClass \Drupal\facets\Entity\FacetSource
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class FacetSourceTest extends KernelTestBase {
+ 
+   /**
+diff --git a/tests/src/Kernel/Entity/FacetTest.php b/tests/src/Kernel/Entity/FacetTest.php
+index 859d74f..c2ed7ba 100644
+--- a/tests/src/Kernel/Entity/FacetTest.php
++++ b/tests/src/Kernel/Entity/FacetTest.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets\Kernel\Entity;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Plugin\PluginBase;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Exception\InvalidProcessorException;
+@@ -26,6 +27,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @coversDefaultClass \Drupal\facets\Entity\Facet
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class FacetTest extends KernelTestBase {
+ 
+   /**
+diff --git a/tests/src/Kernel/FacetManager/DefaultFacetManagerTest.php b/tests/src/Kernel/FacetManager/DefaultFacetManagerTest.php
+index 191978a..752f3ef 100644
+--- a/tests/src/Kernel/FacetManager/DefaultFacetManagerTest.php
++++ b/tests/src/Kernel/FacetManager/DefaultFacetManagerTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Kernel\FacetManager;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Core\Cache\Cache;
+ use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\facets\FacetInterface;
+@@ -15,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @coversDefaultClass \Drupal\facets\FacetManager\DefaultFacetManager
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class DefaultFacetManagerTest extends EntityKernelTestBase {
+ 
+   /**
+@@ -198,6 +201,7 @@ class DefaultFacetManagerTest extends EntityKernelTestBase {
+    *
+    * @dataProvider buildCacheabilityMetadataProvider
+    */
++  #[DataProvider('buildCacheabilityMetadataProvider')]
+   public function testBuildCacheabilityMetadata(string $facet_source_id, array $expected_metadata) {
+     $facet = $this->createAndSaveFacet('mars', $facet_source_id);
+ 
+@@ -293,9 +297,7 @@ class DefaultFacetManagerTest extends EntityKernelTestBase {
+   protected function resetFacetsManagerStaticCache() {
+     foreach (['builtFacets', 'facets', 'processedFacets'] as $prop) {
+       $facetsProperty = new \ReflectionProperty($this->facetManager, $prop);
+-      $facetsProperty->setAccessible(TRUE);
+       $facetsProperty->setValue($this->facetManager, []);
+-      $facetsProperty->setAccessible(FALSE);
+     }
+   }
+ 
+diff --git a/tests/src/Kernel/FacetsItemListPreprocessTest.php b/tests/src/Kernel/FacetsItemListPreprocessTest.php
+index 3210c2c..92347e5 100644
+--- a/tests/src/Kernel/FacetsItemListPreprocessTest.php
++++ b/tests/src/Kernel/FacetsItemListPreprocessTest.php
+@@ -4,6 +4,8 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets\Kernel;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\Render\RenderContext;
+ use Drupal\KernelTests\KernelTestBase;
+ 
+@@ -12,6 +14,8 @@ use Drupal\KernelTests\KernelTestBase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
++#[RunTestsInSeparateProcesses]
+ final class FacetsItemListPreprocessTest extends KernelTestBase {
+ 
+   /**
+diff --git a/tests/src/Kernel/Plugin/query_type/SearchApiDateTest.php b/tests/src/Kernel/Plugin/query_type/SearchApiDateTest.php
+index 184b223..5f8a560 100644
+--- a/tests/src/Kernel/Plugin/query_type/SearchApiDateTest.php
++++ b/tests/src/Kernel/Plugin/query_type/SearchApiDateTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Kernel\Plugin\query_type;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Tests\facets\Kernel\Drupal10CompatibilityKernelTestBase;
+ use Drupal\facets\FacetInterface;
+ use Drupal\facets\Result\ResultInterface;
+@@ -19,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+  * @group facets
+  */
+ #[RunTestsInSeparateProcesses]
++#[Group('facets')]
+ class SearchApiDateTest extends Drupal10CompatibilityKernelTestBase {
+ 
+   /**
+@@ -50,6 +53,7 @@ class SearchApiDateTest extends Drupal10CompatibilityKernelTestBase {
+    *
+    * @dataProvider resultsProvider
+    */
++  #[DataProvider('resultsProvider')]
+   public function testQueryTypeAnd($granularity, $original_results, $grouped_results) {
+     $backend = $this->prophesize(BackendInterface::class);
+     $backend->getSupportedFeatures()->willReturn([]);
+diff --git a/tests/src/Unit/Drupal10CompatibilityUnitTestCase.php b/tests/src/Unit/Drupal10CompatibilityUnitTestCase.php
+index d6fee1d..1bf6889 100644
+--- a/tests/src/Unit/Drupal10CompatibilityUnitTestCase.php
++++ b/tests/src/Unit/Drupal10CompatibilityUnitTestCase.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit;
+ 
++use Prophecy\PhpUnit\ProphecyTrait;
+ use Drupal\Tests\UnitTestCase;
+ 
+ if (class_exists('\Prophecy\PhpUnit\ProphecyTrait')) {
+@@ -9,7 +10,7 @@ if (class_exists('\Prophecy\PhpUnit\ProphecyTrait')) {
+    * Drupal 10 version.
+    */
+   abstract class Drupal10CompatibilityUnitTestCase extends UnitTestCase {
+-    use \Prophecy\PhpUnit\ProphecyTrait;
++    use ProphecyTrait;
+ 
+   }
+ }
+diff --git a/tests/src/Unit/FacetSource/FacetSourcePluginManagerTest.php b/tests/src/Unit/FacetSource/FacetSourcePluginManagerTest.php
+index 80a3c3f..f4beeb8 100644
+--- a/tests/src/Unit/FacetSource/FacetSourcePluginManagerTest.php
++++ b/tests/src/Unit/FacetSource/FacetSourcePluginManagerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\FacetSource;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Plugin\Discovery\DiscoveryInterface;
+ use Drupal\Component\Plugin\Factory\DefaultFactory;
+ use Drupal\Core\Cache\CacheBackendInterface;
+@@ -14,6 +15,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class FacetSourcePluginManagerTest extends UnitTestCase {
+ 
+   /**
+@@ -68,10 +70,8 @@ class FacetSourcePluginManagerTest extends UnitTestCase {
+ 
+     $this->sut = new FacetSourcePluginManager($namespaces, $this->cache, $this->moduleHandler);
+     $discovery_property = new \ReflectionProperty($this->sut, 'discovery');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($this->sut, $this->discovery);
+     $factory_property = new \ReflectionProperty($this->sut, 'factory');
+-    $factory_property->setAccessible(TRUE);
+     $factory_property->setValue($this->sut, $this->factory);
+   }
+ 
+diff --git a/tests/src/Unit/Plugin/processor/ActiveWidgetOrderProcessorTest.php b/tests/src/Unit/Plugin/processor/ActiveWidgetOrderProcessorTest.php
+index f1eba7d..1b8e5c6 100644
+--- a/tests/src/Unit/Plugin/processor/ActiveWidgetOrderProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ActiveWidgetOrderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\ActiveWidgetOrderProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ActiveWidgetOrderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/BooleanItemProcessorTest.php b/tests/src/Unit/Plugin/processor/BooleanItemProcessorTest.php
+index e7ac6f4..f79980c 100644
+--- a/tests/src/Unit/Plugin/processor/BooleanItemProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/BooleanItemProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\BooleanItemProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class BooleanItemProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/CountLimitProcessorTest.php b/tests/src/Unit/Plugin/processor/CountLimitProcessorTest.php
+index 13a3a99..e869986 100644
+--- a/tests/src/Unit/Plugin/processor/CountLimitProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/CountLimitProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\CountLimitProcessor;
+ use Drupal\facets\Processor\ProcessorPluginManager;
+@@ -14,6 +15,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class CountLimitProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/CountWidgetOrderProcessorTest.php b/tests/src/Unit/Plugin/processor/CountWidgetOrderProcessorTest.php
+index ab1da5c..3b3a00b 100644
+--- a/tests/src/Unit/Plugin/processor/CountWidgetOrderProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/CountWidgetOrderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\CountWidgetOrderProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class CountWidgetOrderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/DependentFacetProcessorTest.php b/tests/src/Unit/Plugin/processor/DependentFacetProcessorTest.php
+index bc591d4..782352f 100644
+--- a/tests/src/Unit/Plugin/processor/DependentFacetProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/DependentFacetProcessorTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Core\Cache\Context\CacheContextsManager;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\Config\Entity\ConfigEntityType;
+@@ -21,6 +23,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class DependentFacetProcessorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+@@ -108,6 +111,7 @@ class DependentFacetProcessorTest extends Drupal10CompatibilityUnitTestCase {
+    *
+    * @dataProvider provideNegated
+    */
++  #[DataProvider('provideNegated')]
+   public function testNotEmpty($negated) {
+     $facet = new Facet(['id' => 'owl', 'name' => 'øwl'], 'facets_facet');
+     $facet->setActiveItem('snow_owl');
+diff --git a/tests/src/Unit/Plugin/processor/DisplayValueWidgetOrderProcessorTest.php b/tests/src/Unit/Plugin/processor/DisplayValueWidgetOrderProcessorTest.php
+index fb597c7..50e8079 100644
+--- a/tests/src/Unit/Plugin/processor/DisplayValueWidgetOrderProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/DisplayValueWidgetOrderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Transliteration\TransliterationInterface;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\DisplayValueWidgetOrderProcessor;
+@@ -13,6 +14,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class DisplayValueWidgetOrderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/ExcludeSpecifiedItemsProcessorTest.php b/tests/src/Unit/Plugin/processor/ExcludeSpecifiedItemsProcessorTest.php
+index f713138..d8db885 100644
+--- a/tests/src/Unit/Plugin/processor/ExcludeSpecifiedItemsProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ExcludeSpecifiedItemsProcessorTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\ExcludeSpecifiedItemsProcessor;
+ use Drupal\facets\Processor\ProcessorPluginManager;
+@@ -14,6 +16,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ExcludeSpecifiedItemsProcessorTest extends UnitTestCase {
+ 
+   /**
+@@ -253,6 +256,7 @@ class ExcludeSpecifiedItemsProcessorTest extends UnitTestCase {
+    *
+    * @dataProvider provideRegexTests
+    */
++  #[DataProvider('provideRegexTests')]
+   public function testRegexFilter($regex, $expected_results) {
+     $facet = new Facet([], 'facets_facet');
+     $facet->setResults($this->originalResults);
+diff --git a/tests/src/Unit/Plugin/processor/HideActiveItemsProcessorTest.php b/tests/src/Unit/Plugin/processor/HideActiveItemsProcessorTest.php
+index 8786f45..6272c57 100644
+--- a/tests/src/Unit/Plugin/processor/HideActiveItemsProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/HideActiveItemsProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\HideActiveItemsProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class HideActiveItemsProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/HideInactiveSiblingsProcessorTest.php b/tests/src/Unit/Plugin/processor/HideInactiveSiblingsProcessorTest.php
+index 5f81569..4d1b78b 100644
+--- a/tests/src/Unit/Plugin/processor/HideInactiveSiblingsProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/HideInactiveSiblingsProcessorTest.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Hierarchy\HierarchyInterface;
+ use Drupal\facets\Plugin\facets\processor\HideInactiveSiblingsProcessor;
+@@ -16,6 +17,7 @@ use Drupal\Tests\UnitTestCase;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets\Plugin\facets\processor\HideInactiveSiblingsProcessor
+  */
++#[Group('facets')]
+ class HideInactiveSiblingsProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/HideNonNarrowingResultProcessorTest.php b/tests/src/Unit/Plugin/processor/HideNonNarrowingResultProcessorTest.php
+index fa8d31c..5b2f37f 100644
+--- a/tests/src/Unit/Plugin/processor/HideNonNarrowingResultProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/HideNonNarrowingResultProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\HideNonNarrowingResultProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class HideNonNarrowingResultProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/HideOnlyOneItemProcessorTest.php b/tests/src/Unit/Plugin/processor/HideOnlyOneItemProcessorTest.php
+index dff3b77..7b33392 100644
+--- a/tests/src/Unit/Plugin/processor/HideOnlyOneItemProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/HideOnlyOneItemProcessorTest.php
+@@ -4,6 +4,7 @@ declare(strict_types=1);
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\HideOnlyOneItemProcessor;
+ use Drupal\facets\Result\Result;
+@@ -15,6 +16,7 @@ use Drupal\Tests\UnitTestCase;
+  * @coversDefaultClass Drupal\facets\Plugin\facets\processor\HideOnlyOneItemProcessor
+  * @group facets
+  */
++#[Group('facets')]
+ class HideOnlyOneItemProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/ListItemProcessorTest.php b/tests/src/Unit/Plugin/processor/ListItemProcessorTest.php
+index 0936188..6238f5f 100644
+--- a/tests/src/Unit/Plugin/processor/ListItemProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ListItemProcessorTest.php
+@@ -26,6 +26,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
+  *
+  * @group facets
+  */
++#[\PHPUnit\Framework\Attributes\Group('facets')]
+ class ListItemProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/RawValueWidgetOrderProcessorTest.php b/tests/src/Unit/Plugin/processor/RawValueWidgetOrderProcessorTest.php
+index e409423..f7dc894 100644
+--- a/tests/src/Unit/Plugin/processor/RawValueWidgetOrderProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/RawValueWidgetOrderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\RawValueWidgetOrderProcessor;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class RawValueWidgetOrderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/ReplaceProcessorTest.php b/tests/src/Unit/Plugin/processor/ReplaceProcessorTest.php
+index f10a936..9119037 100644
+--- a/tests/src/Unit/Plugin/processor/ReplaceProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ReplaceProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\UnitTestCase;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\facets\Plugin\facets\processor\ReplaceProcessor;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ReplaceProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/ShowOnlyDeepestLevelItemsProcessorTest.php b/tests/src/Unit/Plugin/processor/ShowOnlyDeepestLevelItemsProcessorTest.php
+index a14be07..dd9f241 100644
+--- a/tests/src/Unit/Plugin/processor/ShowOnlyDeepestLevelItemsProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ShowOnlyDeepestLevelItemsProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\ShowOnlyDeepestLevelItemsProcessor;
+ use Drupal\facets\Result\Result;
+@@ -13,6 +14,7 @@ use Drupal\Tests\UnitTestCase;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets\Plugin\facets\processor\ShowOnlyDeepestLevelItemsProcessor
+  */
++#[Group('facets')]
+ class ShowOnlyDeepestLevelItemsProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/ShowSiblingsProcessorTest.php b/tests/src/Unit/Plugin/processor/ShowSiblingsProcessorTest.php
+index 00fbebc..4ce396c 100644
+--- a/tests/src/Unit/Plugin/processor/ShowSiblingsProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/ShowSiblingsProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\processor\ShowSiblingsProcessor;
+ use Drupal\Tests\UnitTestCase;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets\Plugin\facets\processor\ShowSiblingsProcessor
+  */
++#[Group('facets')]
+ class ShowSiblingsProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/TermWeightWidgetOrderProcessorTest.php b/tests/src/Unit/Plugin/processor/TermWeightWidgetOrderProcessorTest.php
+index 327fdd0..d214f41 100644
+--- a/tests/src/Unit/Plugin/processor/TermWeightWidgetOrderProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/TermWeightWidgetOrderProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Entity\EntityStorageInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Entity\TypedData\EntityDataDefinition;
+@@ -18,6 +19,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class TermWeightWidgetOrderProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/TranslateEntityAggregatedFieldProcessorTest.php b/tests/src/Unit/Plugin/processor/TranslateEntityAggregatedFieldProcessorTest.php
+index 634b0a0..bc1ee3a 100644
+--- a/tests/src/Unit/Plugin/processor/TranslateEntityAggregatedFieldProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/TranslateEntityAggregatedFieldProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Access\AccessResultInterface;
+ use Drupal\Core\Config\ConfigManagerInterface;
+ use Drupal\Core\Entity\EntityAccessControlHandlerInterface;
+@@ -26,6 +27,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class TranslateEntityAggregatedFieldProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/TranslateEntityProcessorTest.php b/tests/src/Unit/Plugin/processor/TranslateEntityProcessorTest.php
+index e7c2189..1221134 100644
+--- a/tests/src/Unit/Plugin/processor/TranslateEntityProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/TranslateEntityProcessorTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Core\Access\AccessResultInterface;
+ use Drupal\Core\Entity\EntityAccessControlHandlerInterface;
+ use Drupal\Core\Entity\EntityInterface;
+@@ -26,6 +28,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class TranslateEntityProcessorTest extends UnitTestCase {
+ 
+   /**
+@@ -89,6 +92,7 @@ class TranslateEntityProcessorTest extends UnitTestCase {
+    *
+    * @dataProvider facetDataProvider
+    */
++  #[DataProvider('facetDataProvider')]
+   public function testNodeResultsChanged(string $field_type) {
+     [$facet, $results] = $this->createFacetAndResults($field_type);
+ 
+@@ -137,6 +141,7 @@ class TranslateEntityProcessorTest extends UnitTestCase {
+    *
+    * @dataProvider facetDataProvider
+    */
++  #[DataProvider('facetDataProvider')]
+   public function testTermResultsChanged(string $field_type) {
+     [$facet, $results] = $this->createFacetAndResults($field_type);
+ 
+@@ -186,6 +191,7 @@ class TranslateEntityProcessorTest extends UnitTestCase {
+    *
+    * @dataProvider facetDataProvider
+    */
++  #[DataProvider('facetDataProvider')]
+   public function testDeletedEntityResults(string $field_type) {
+     [$facet, $results] = $this->createFacetAndResults($field_type);
+ 
+diff --git a/tests/src/Unit/Plugin/processor/UidToUserNameCallbackProcessorTest.php b/tests/src/Unit/Plugin/processor/UidToUserNameCallbackProcessorTest.php
+index 1efdcef..d903a13 100644
+--- a/tests/src/Unit/Plugin/processor/UidToUserNameCallbackProcessorTest.php
++++ b/tests/src/Unit/Plugin/processor/UidToUserNameCallbackProcessorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Entity\EntityTypeRepositoryInterface;
+ use Drupal\Core\Entity\EntityStorageInterface;
+@@ -20,6 +21,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class UidToUserNameCallbackProcessorTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/processor/UrlProcessorHandlerTest.php b/tests/src/Unit/Plugin/processor/UrlProcessorHandlerTest.php
+index 0a14daf..9d6b027 100644
+--- a/tests/src/Unit/Plugin/processor/UrlProcessorHandlerTest.php
++++ b/tests/src/Unit/Plugin/processor/UrlProcessorHandlerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\Core\Entity\EntityStorageInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+@@ -17,6 +18,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class UrlProcessorHandlerTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/query_type/SearchApiGranularTest.php b/tests/src/Unit/Plugin/query_type/SearchApiGranularTest.php
+index 59b178b..dba5a4a 100644
+--- a/tests/src/Unit/Plugin/query_type/SearchApiGranularTest.php
++++ b/tests/src/Unit/Plugin/query_type/SearchApiGranularTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\query_type;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\facets\Entity\Facet;
+@@ -21,6 +23,7 @@ use Prophecy\Argument;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class SearchApiGranularTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+@@ -138,6 +141,7 @@ class SearchApiGranularTest extends Drupal10CompatibilityUnitTestCase {
+    *
+    * @dataProvider provideDataForCalculateResultFilter
+    */
++  #[DataProvider('provideDataForCalculateResultFilter')]
+   public function testCalculateResultFilter($input, $expected_result) {
+     $query = new SearchApiQuery([], 'search_api_query', []);
+     $facet = new Facet(
+diff --git a/tests/src/Unit/Plugin/query_type/SearchApiStringTest.php b/tests/src/Unit/Plugin/query_type/SearchApiStringTest.php
+index 1fc92f8..c48e1dc 100644
+--- a/tests/src/Unit/Plugin/query_type/SearchApiStringTest.php
++++ b/tests/src/Unit/Plugin/query_type/SearchApiStringTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\query_type;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\FacetInterface;
+ use Drupal\facets\Plugin\facets\query_type\SearchApiString;
+@@ -17,6 +19,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class SearchApiStringTest extends UnitTestCase {
+ 
+   /**
+@@ -146,6 +149,7 @@ class SearchApiStringTest extends UnitTestCase {
+    *
+    * @dataProvider provideTrimValues
+    */
++  #[DataProvider('provideTrimValues')]
+   public function testTrim($expected_value, $input_value) {
+     $query = new SearchApiQuery([], 'search_api_query', []);
+     $facet = new Facet([], 'facets_facet');
+diff --git a/tests/src/Unit/Plugin/url_processor/QueryStringTest.php b/tests/src/Unit/Plugin/url_processor/QueryStringTest.php
+index 51a7375..affbf4a 100644
+--- a/tests/src/Unit/Plugin/url_processor/QueryStringTest.php
++++ b/tests/src/Unit/Plugin/url_processor/QueryStringTest.php
+@@ -29,6 +29,7 @@ use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+  *
+  * @group facets
+  */
++#[\PHPUnit\Framework\Attributes\Group('facets')]
+ class QueryStringTest extends UnitTestCase {
+ 
+   /**
+@@ -108,7 +109,6 @@ class QueryStringTest extends UnitTestCase {
+     $facet->setFieldIdentifier('test');
+ 
+     $discovery_property = new \ReflectionProperty($facet, 'id');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($facet, 'test');
+ 
+     $storage = $this->createMock(EntityStorageInterface::class);
+@@ -143,7 +143,6 @@ class QueryStringTest extends UnitTestCase {
+     $facet->setFieldIdentifier('test');
+ 
+     $discovery_property = new \ReflectionProperty($facet, 'id');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($facet, 'test');
+ 
+     $storage = $this->createMock(EntityStorageInterface::class);
+@@ -222,7 +221,6 @@ class QueryStringTest extends UnitTestCase {
+     $facet2->setFacetSourceId('facet_source__dummy');
+ 
+     $discovery_property = new \ReflectionProperty($facet, 'id');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($facet, 'test');
+ 
+     $storage = $this->createMock(EntityStorageInterface::class);
+diff --git a/tests/src/Unit/Plugin/widget/ArrayWidgetTest.php b/tests/src/Unit/Plugin/widget/ArrayWidgetTest.php
+index cfb7d9e..1ae78c5 100644
+--- a/tests/src/Unit/Plugin/widget/ArrayWidgetTest.php
++++ b/tests/src/Unit/Plugin/widget/ArrayWidgetTest.php
+@@ -7,6 +7,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Url;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\widget\ArrayWidget;
+@@ -17,6 +18,7 @@ use Drupal\facets\Result\Result;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ArrayWidgetTest extends WidgetTestBase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/widget/CheckboxWidgetTest.php b/tests/src/Unit/Plugin/widget/CheckboxWidgetTest.php
+index 5f6e18b..35aa701 100644
+--- a/tests/src/Unit/Plugin/widget/CheckboxWidgetTest.php
++++ b/tests/src/Unit/Plugin/widget/CheckboxWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Plugin\facets\widget\CheckboxWidget;
+ 
+ /**
+@@ -9,6 +10,7 @@ use Drupal\facets\Plugin\facets\widget\CheckboxWidget;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class CheckboxWidgetTest extends WidgetTestBase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/widget/DropdownWidgetTest.php b/tests/src/Unit/Plugin/widget/DropdownWidgetTest.php
+index f5b522b..5423850 100644
+--- a/tests/src/Unit/Plugin/widget/DropdownWidgetTest.php
++++ b/tests/src/Unit/Plugin/widget/DropdownWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\facets\Plugin\facets\widget\DropdownWidget;
+ 
+ /**
+@@ -9,6 +10,7 @@ use Drupal\facets\Plugin\facets\widget\DropdownWidget;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class DropdownWidgetTest extends WidgetTestBase {
+ 
+   /**
+diff --git a/tests/src/Unit/Plugin/widget/LinksWidgetTest.php b/tests/src/Unit/Plugin/widget/LinksWidgetTest.php
+index 4616a87..157e4c2 100644
+--- a/tests/src/Unit/Plugin/widget/LinksWidgetTest.php
++++ b/tests/src/Unit/Plugin/widget/LinksWidgetTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Plugin\widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Plugin\facets\widget\LinksWidget;
+@@ -21,6 +22,7 @@ use Drupal\Tests\Core\Routing\TestRouterInterface;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class LinksWidgetTest extends WidgetTestBase {
+ 
+   /**
+diff --git a/tests/src/Unit/Processor/ProcessorPluginManagerTest.php b/tests/src/Unit/Processor/ProcessorPluginManagerTest.php
+index 67d8749..c7704bf 100644
+--- a/tests/src/Unit/Processor/ProcessorPluginManagerTest.php
++++ b/tests/src/Unit/Processor/ProcessorPluginManagerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Processor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Plugin\Discovery\DiscoveryInterface;
+ use Drupal\Component\Plugin\Factory\DefaultFactory;
+ use Drupal\Core\Cache\CacheBackendInterface;
+@@ -16,6 +17,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ProcessorPluginManagerTest extends UnitTestCase {
+ 
+   /**
+@@ -79,10 +81,8 @@ class ProcessorPluginManagerTest extends UnitTestCase {
+ 
+     $this->sut = new ProcessorPluginManager($namespaces, $this->cache, $this->moduleHandler, $this->translator);
+     $discovery_property = new \ReflectionProperty($this->sut, 'discovery');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($this->sut, $this->discovery);
+     $factory_property = new \ReflectionProperty($this->sut, 'factory');
+-    $factory_property->setAccessible(TRUE);
+     $factory_property->setValue($this->sut, $this->factory);
+   }
+ 
+diff --git a/tests/src/Unit/QueryType/QueryTypePluginManagerTest.php b/tests/src/Unit/QueryType/QueryTypePluginManagerTest.php
+index a1ceccf..7d60a8f 100644
+--- a/tests/src/Unit/QueryType/QueryTypePluginManagerTest.php
++++ b/tests/src/Unit/QueryType/QueryTypePluginManagerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\QueryType;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Plugin\Discovery\DiscoveryInterface;
+ use Drupal\Component\Plugin\Factory\DefaultFactory;
+ use Drupal\Core\Cache\CacheBackendInterface;
+@@ -14,6 +15,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class QueryTypePluginManagerTest extends UnitTestCase {
+ 
+   /**
+@@ -68,10 +70,8 @@ class QueryTypePluginManagerTest extends UnitTestCase {
+ 
+     $this->sut = new QueryTypePluginManager($namespaces, $this->cache, $this->moduleHandler);
+     $discovery_property = new \ReflectionProperty($this->sut, 'discovery');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($this->sut, $this->discovery);
+     $factory_property = new \ReflectionProperty($this->sut, 'factory');
+-    $factory_property->setAccessible(TRUE);
+     $factory_property->setValue($this->sut, $this->factory);
+   }
+ 
+diff --git a/tests/src/Unit/Result/ResultTest.php b/tests/src/Unit/Result/ResultTest.php
+index e52c955..9c0d6c6 100644
+--- a/tests/src/Unit/Result/ResultTest.php
++++ b/tests/src/Unit/Result/ResultTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Result;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Core\Url;
+ use Drupal\facets\Entity\Facet;
+ use Drupal\facets\Result\Result;
+@@ -12,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class ResultTest extends UnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/UrlProcessor/UrlProcessorPluginManagerTest.php b/tests/src/Unit/UrlProcessor/UrlProcessorPluginManagerTest.php
+index 6f73acd..df5128c 100644
+--- a/tests/src/Unit/UrlProcessor/UrlProcessorPluginManagerTest.php
++++ b/tests/src/Unit/UrlProcessor/UrlProcessorPluginManagerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\UrlProcessor;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Plugin\Discovery\DiscoveryInterface;
+ use Drupal\Component\Plugin\Factory\DefaultFactory;
+ use Drupal\Core\Cache\CacheBackendInterface;
+@@ -14,6 +15,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class UrlProcessorPluginManagerTest extends UnitTestCase {
+ 
+   /**
+@@ -68,10 +70,8 @@ class UrlProcessorPluginManagerTest extends UnitTestCase {
+ 
+     $this->sut = new UrlProcessorPluginManager($namespaces, $this->cache, $this->moduleHandler);
+     $discovery_property = new \ReflectionProperty($this->sut, 'discovery');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($this->sut, $this->discovery);
+     $factory_property = new \ReflectionProperty($this->sut, 'factory');
+-    $factory_property->setAccessible(TRUE);
+     $factory_property->setValue($this->sut, $this->factory);
+   }
+ 
+diff --git a/tests/src/Unit/Utility/FacetsDateHandlerTest.php b/tests/src/Unit/Utility/FacetsDateHandlerTest.php
+index 5ed0f1a..70f9ce4 100644
+--- a/tests/src/Unit/Utility/FacetsDateHandlerTest.php
++++ b/tests/src/Unit/Utility/FacetsDateHandlerTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Utility;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\DataProvider;
+ use Drupal\Core\Datetime\DateFormatter;
+ use Drupal\Core\DependencyInjection\ContainerBuilder;
+ use Drupal\Core\Entity\EntityStorageInterface;
+@@ -18,6 +20,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class FacetsDateHandlerTest extends UnitTestCase {
+ 
+   /**
+@@ -77,6 +80,7 @@ class FacetsDateHandlerTest extends UnitTestCase {
+    *
+    * @dataProvider provideIsoDates
+    */
++  #[DataProvider('provideIsoDates')]
+   public function testIsoDate($iso_date, $gap) {
+     $fd = $this->handler;
+     $this->assertEquals($iso_date, $fd->isoDate(static::TIMESTAMP, $gap));
+@@ -181,6 +185,7 @@ class FacetsDateHandlerTest extends UnitTestCase {
+    *
+    * @dataProvider provideNextDateIncrementData
+    */
++  #[DataProvider('provideNextDateIncrementData')]
+   public function testNextDateIncrement($incremented_iso_date, $gap) {
+     $this->assertEquals($incremented_iso_date, $this->handler->getNextDateIncrement(static::ISO_DATE, $gap));
+   }
+diff --git a/tests/src/Unit/Utility/FacetsUrlGeneratorTest.php b/tests/src/Unit/Utility/FacetsUrlGeneratorTest.php
+index d3f4800..accae70 100644
+--- a/tests/src/Unit/Utility/FacetsUrlGeneratorTest.php
++++ b/tests/src/Unit/Utility/FacetsUrlGeneratorTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Utility;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Tests\facets\Unit\Drupal10CompatibilityUnitTestCase;
+ use Drupal\Core\Entity\EntityStorageInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+@@ -15,6 +16,7 @@ use Prophecy\Argument;
+  * @group facets
+  * @coversDefaultClass \Drupal\facets\Utility\FacetsUrlGenerator
+  */
++#[Group('facets')]
+ class FacetsUrlGeneratorTest extends Drupal10CompatibilityUnitTestCase {
+ 
+   /**
+diff --git a/tests/src/Unit/Widget/WidgetPluginManagerTest.php b/tests/src/Unit/Widget/WidgetPluginManagerTest.php
+index ea4236d..bb7e5c4 100644
+--- a/tests/src/Unit/Widget/WidgetPluginManagerTest.php
++++ b/tests/src/Unit/Widget/WidgetPluginManagerTest.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\Tests\facets\Unit\Widget;
+ 
++use PHPUnit\Framework\Attributes\Group;
+ use Drupal\Component\Plugin\Discovery\DiscoveryInterface;
+ use Drupal\Component\Plugin\Factory\DefaultFactory;
+ use Drupal\Core\Cache\CacheBackendInterface;
+@@ -14,6 +15,7 @@ use Drupal\Tests\UnitTestCase;
+  *
+  * @group facets
+  */
++#[Group('facets')]
+ class WidgetPluginManagerTest extends UnitTestCase {
+ 
+   /**
+@@ -68,10 +70,8 @@ class WidgetPluginManagerTest extends UnitTestCase {
+ 
+     $this->sut = new WidgetPluginManager($namespaces, $this->cache, $this->moduleHandler);
+     $discovery_property = new \ReflectionProperty($this->sut, 'discovery');
+-    $discovery_property->setAccessible(TRUE);
+     $discovery_property->setValue($this->sut, $this->discovery);
+     $factory_property = new \ReflectionProperty($this->sut, 'factory');
+-    $factory_property->setAccessible(TRUE);
+     $factory_property->setValue($this->sut, $this->factory);
+   }
+ 
