@@ -1,0 +1,30 @@
+diff --git a/src/Plugin/search_api/backend/SearchApiAiSearchBackend.php b/src/Plugin/search_api/backend/SearchApiAiSearchBackend.php
+--- a/src/Plugin/search_api/backend/SearchApiAiSearchBackend.php
++++ b/src/Plugin/search_api/backend/SearchApiAiSearchBackend.php
+@@ -482,14 +482,14 @@ class SearchApiAiSearchBackend extends AiSearchBackendPluginBase implements Plug
+       ->condition('index_id', $index->id())
+       ->condition('item_id', $item_ids, 'IN')
+       ->execute()
+-      ->fetchAllAssoc('item_id', \PDO::FETCH_ASSOC);
++      ->fetchAllAssoc('item_id');
+ 
+     // Items already in progress must not be deleted before re-indexing —
+     // doing so would erase chunks from previous batch runs.
+     $in_progress_ids = array_values(array_filter(
+       $item_ids,
+-      fn($id) => ($progress[$id]['processed_chunks'] ?? 0) > 0
+-        && ($progress[$id]['processed_chunks'] ?? 0) < ($progress[$id]['total_chunks'] ?? 0),
++      fn($id) => ($progress[$id]->processed_chunks ?? 0) > 0
++        && ($progress[$id]->processed_chunks ?? 0) < ($progress[$id]->total_chunks ?? 0),
+     ));
+     if (method_exists($client, 'setSkipDeleteItemIds')) {
+       $client->setSkipDeleteItemIds($in_progress_ids);
+@@ -498,7 +498,7 @@ class SearchApiAiSearchBackend extends AiSearchBackendPluginBase implements Plug
+     $fully_indexed_ids = [];
+     foreach ($items as $item) {
+       $item_id = $item->getId();
+-      $offset = (int) ($progress[$item_id]['processed_chunks'] ?? 0);
++      $offset = (int) ($progress[$item_id]->processed_chunks ?? 0);
+       $embedding_strategy->setChunkOffset($offset);
+ 
+       // Compute total chunks to know if this batch completes the item.
