@@ -1,0 +1,334 @@
+diff --git a/includes/webform.editor.inc b/includes/webform.editor.inc
+index 7009292..60bd2ed 100644
+--- a/includes/webform.editor.inc
++++ b/includes/webform.editor.inc
+@@ -29,6 +29,7 @@ use Drupal\webform\WebformInterface;
+ /**
+  * Implements hook_ENTITY_TYPE_access().
+  */
++#[LegacyHook]
+ function webform_filter_format_access(FilterFormatInterface $filter_format, $operation, AccountInterface $account) {
+   if ($filter_format->id() === WebformHtmlEditor::DEFAULT_FILTER_FORMAT
+     && $operation !== 'use') {
+@@ -41,6 +42,7 @@ function webform_filter_format_access(FilterFormatInterface $filter_format, $ope
+ /**
+  * Implements hook_ENTITY_TYPE_load().
+  */
++#[LegacyHook]
+ function webform_filter_format_load($entities) {
+   foreach ($entities as $entity) {
+     // Hide the default webform filter format on the filter admin overview page.
+diff --git a/includes/webform.form_alter.inc b/includes/webform.form_alter.inc
+index becbc1d..0d8c790 100644
+--- a/includes/webform.form_alter.inc
++++ b/includes/webform.form_alter.inc
+@@ -52,6 +52,7 @@ function _webform_form_webform_submission_form_after_build($form, FormStateInter
+  * @see https://www.drupal.org/project/webform/issues/2930116
+  * @see https://www.drupal.org/project/webform/issues/2920095
+  */
++#[LegacyHook]
+ function webform_form_update_manager_update_form_alter(&$form, FormStateInterface $form_state) {
+   if (!isset($form['projects']) || !isset($form['projects']['#options']['webform'])) {
+     return;
+@@ -94,6 +95,7 @@ function webform_form_update_manager_update_form_alter(&$form, FormStateInterfac
+ /**
+  * Implements hook_form_FORM_ID_alter() for views exposed form.
+  */
++#[LegacyHook]
+ function webform_form_views_exposed_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+   /** @var \Drupal\views\ViewExecutable $view */
+   $view = $form_state->get('view');
+@@ -112,6 +114,7 @@ function webform_form_views_exposed_form_alter(&$form, FormStateInterface $form_
+ /**
+  * Implements hook_form_FORM_ID_alter() for SMTP admin settings form.
+  */
++#[LegacyHook]
+ function webform_form_smtp_admin_settings_alter(&$form, FormStateInterface $form_state) {
+   $form['#submit'][] = '_webform_form_smtp_admin_settings_submit';
+ }
+@@ -133,6 +136,7 @@ function _webform_form_smtp_admin_settings_submit(&$form, FormStateInterface $fo
+ /**
+  * Implements hook_form_FORM_ID_alter() for config single import form.
+  */
++#[LegacyHook]
+ function webform_form_config_single_import_form_alter(&$form, FormStateInterface $form_state) {
+   $config_type = \Drupal::request()->query->get('config_type');
+   if ($config_type === 'webform') {
+diff --git a/includes/webform.options.inc b/includes/webform.options.inc
+index 953f39d..5c4d0a9 100644
+--- a/includes/webform.options.inc
++++ b/includes/webform.options.inc
+@@ -5,6 +5,7 @@
+  * Options alter hooks.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
+ use Drupal\Core\Datetime\TimeZoneFormHelper;
+ use Drupal\Core\Language\LanguageManager;
+ use Drupal\webform\Utility\WebformOptionsHelper;
+@@ -14,6 +15,7 @@ use Drupal\webform\Utility\WebformOptionsHelper;
+  *
+  * @see config/install/webform.webform.example_options.yml
+  */
++#[LegacyHook]
+ function webform_webform_options_range_alter(array &$options, array $element = []) {
+   $element += [
+     '#min' => 1,
+@@ -35,6 +37,7 @@ function webform_webform_options_range_alter(array &$options, array $element = [
+ /**
+  * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for time zones options.
+  */
++#[LegacyHook]
+ function webform_webform_options_time_zones_alter(array &$options, array $element = []) {
+   if (empty($options)) {
+     $options = TimeZoneFormHelper::getOptionsList();
+@@ -44,6 +47,7 @@ function webform_webform_options_time_zones_alter(array &$options, array $elemen
+ /**
+  * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for country codes options.
+  */
++#[LegacyHook]
+ function webform_webform_options_country_codes_alter(array &$options, array $element = []) {
+   if (empty($options)) {
+     /** @var \Drupal\Core\Locale\CountryManagerInterface $country_manager */
+@@ -55,6 +59,7 @@ function webform_webform_options_country_codes_alter(array &$options, array $ele
+ /**
+  * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for country names options.
+  */
++#[LegacyHook]
+ function webform_webform_options_country_names_alter(array &$options, array $element = []) {
+   if (empty($options)) {
+     /** @var \Drupal\Core\Locale\CountryManagerInterface $country_manager */
+@@ -67,6 +72,7 @@ function webform_webform_options_country_names_alter(array &$options, array $ele
+ /**
+  * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for languages options.
+  */
++#[LegacyHook]
+ function webform_webform_options_languages_alter(array &$options, array $element = []) {
+   if (empty($options)) {
+     $languages = LanguageManager::getStandardLanguageList();
+@@ -81,6 +87,7 @@ function webform_webform_options_languages_alter(array &$options, array $element
+ /**
+  * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for translations options.
+  */
++#[LegacyHook]
+ function webform_webform_options_translations_alter(array &$options, array $element = []) {
+   if (empty($options)) {
+     $languages = \Drupal::languageManager()->getLanguages();
+diff --git a/includes/webform.translation.inc b/includes/webform.translation.inc
+index d934705..5e3adcf 100644
+--- a/includes/webform.translation.inc
++++ b/includes/webform.translation.inc
+@@ -17,6 +17,7 @@ use Drupal\webform\Utility\WebformYaml;
+ /**
+  * Implements hook_form_FORM_ID_alter() for language content settings form.
+  */
++#[LegacyHook]
+ function webform_form_language_content_settings_form_alter(array &$form, FormStateInterface $form_state) {
+   // Completely remove webform_submission from Content language admin
+   // settings form, only when there are no previously saved
+@@ -32,6 +33,7 @@ function webform_form_language_content_settings_form_alter(array &$form, FormSta
+ /**
+  * Implements hook_form_FORM_ID_alter() for locale translate edit form.
+  */
++#[LegacyHook]
+ function webform_form_locale_translate_edit_form_alter(&$form, FormStateInterface $form_state) {
+   // Don't allow YAML to be validated using locale string translation.
+   foreach (Element::children($form['strings']) as $key) {
+@@ -61,6 +63,7 @@ function webform_form_locale_translate_edit_form_alter(&$form, FormStateInterfac
+ /**
+  * Implements hook_form_FORM_ID_alter() for config translation add form.
+  */
++#[LegacyHook]
+ function webform_form_config_translation_add_form_alter(&$form, FormStateInterface $form_state, $is_new = TRUE) {
+   /** @var \Drupal\webform\WebformTranslationConfigManagerInterface $translation_config_manager */
+   $translation_config_manager = \Drupal::service('webform.translation_config_manager');
+@@ -70,6 +73,7 @@ function webform_form_config_translation_add_form_alter(&$form, FormStateInterfa
+ /**
+  * Implements hook_form_FORM_ID_alter() for config translation edit form.
+  */
++#[LegacyHook]
+ function webform_form_config_translation_edit_form_alter(&$form, FormStateInterface $form_state) {
+   /** @var \Drupal\webform\WebformTranslationConfigManagerInterface $translation_config_manager */
+   $translation_config_manager = \Drupal::service('webform.translation_config_manager');
+diff --git a/src/Hook/WebformIncludeHooks.php b/src/Hook/WebformIncludeHooks.php
+new file mode 100644
+index 0000000..071fc8d
+--- /dev/null
++++ b/src/Hook/WebformIncludeHooks.php
+@@ -0,0 +1,150 @@
++<?php
++
++namespace Drupal\webform\Hook;
++
++use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\Session\AccountInterface;
++use Drupal\filter\FilterFormatInterface;
++
++/**
++ * Hook implementations for webform that live in the includes folder.
++ *
++ * Drupal 12 only finds procedural hooks in .module and .install files, so it
++ * misses the hook functions in includes/*.inc. These methods call them.
++ *
++ * @todo Move the code of these hooks into this class, and remove the
++ *   procedural functions and their #[LegacyHook] attributes, once Webform
++ *   requires Drupal 11.1. That is the first version with object-oriented hooks.
++ */
++class WebformIncludeHooks {
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for range options.
++   */
++  #[Hook('webform_options_range_alter')]
++  public function webformOptionsRangeAlter(array &$options, array $element = []) {
++    webform_webform_options_range_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for time zones options.
++   */
++  #[Hook('webform_options_time_zones_alter')]
++  public function webformOptionsTimeZonesAlter(array &$options, array $element = []) {
++    webform_webform_options_time_zones_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for country codes options.
++   */
++  #[Hook('webform_options_country_codes_alter')]
++  public function webformOptionsCountryCodesAlter(array &$options, array $element = []) {
++    webform_webform_options_country_codes_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for country names options.
++   */
++  #[Hook('webform_options_country_names_alter')]
++  public function webformOptionsCountryNamesAlter(array &$options, array $element = []) {
++    webform_webform_options_country_names_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for languages options.
++   */
++  #[Hook('webform_options_languages_alter')]
++  public function webformOptionsLanguagesAlter(array &$options, array $element = []) {
++    webform_webform_options_languages_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter() for translations options.
++   */
++  #[Hook('webform_options_translations_alter')]
++  public function webformOptionsTranslationsAlter(array &$options, array $element = []) {
++    webform_webform_options_translations_alter($options, $element);
++  }
++
++  /**
++   * Implements hook_ENTITY_TYPE_access().
++   */
++  #[Hook('filter_format_access')]
++  public function filterFormatAccess(FilterFormatInterface $filter_format, $operation, AccountInterface $account) {
++    return webform_filter_format_access($filter_format, $operation, $account);
++  }
++
++  /**
++   * Implements hook_ENTITY_TYPE_load().
++   */
++  #[Hook('filter_format_load')]
++  public function filterFormatLoad($entities) {
++    webform_filter_format_load($entities);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for update manager update form.
++   */
++  #[Hook('form_update_manager_update_form_alter')]
++  public function formUpdateManagerUpdateFormAlter(&$form, FormStateInterface $form_state) {
++    webform_form_update_manager_update_form_alter($form, $form_state);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for views exposed form.
++   */
++  #[Hook('form_views_exposed_form_alter')]
++  public function formViewsExposedFormAlter(&$form, FormStateInterface $form_state, $form_id) {
++    webform_form_views_exposed_form_alter($form, $form_state, $form_id);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for SMTP admin settings form.
++   */
++  #[Hook('form_smtp_admin_settings_alter')]
++  public function formSmtpAdminSettingsAlter(&$form, FormStateInterface $form_state) {
++    webform_form_smtp_admin_settings_alter($form, $form_state);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for config single import form.
++   */
++  #[Hook('form_config_single_import_form_alter')]
++  public function formConfigSingleImportFormAlter(&$form, FormStateInterface $form_state) {
++    webform_form_config_single_import_form_alter($form, $form_state);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for language content settings form.
++   */
++  #[Hook('form_language_content_settings_form_alter')]
++  public function formLanguageContentSettingsFormAlter(array &$form, FormStateInterface $form_state) {
++    webform_form_language_content_settings_form_alter($form, $form_state);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for locale translate edit form.
++   */
++  #[Hook('form_locale_translate_edit_form_alter')]
++  public function formLocaleTranslateEditFormAlter(&$form, FormStateInterface $form_state) {
++    webform_form_locale_translate_edit_form_alter($form, $form_state);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for config translation add form.
++   */
++  #[Hook('form_config_translation_add_form_alter')]
++  public function formConfigTranslationAddFormAlter(&$form, FormStateInterface $form_state, $is_new = TRUE) {
++    webform_form_config_translation_add_form_alter($form, $form_state, $is_new);
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for config translation edit form.
++   */
++  #[Hook('form_config_translation_edit_form_alter')]
++  public function formConfigTranslationEditFormAlter(&$form, FormStateInterface $form_state) {
++    webform_form_config_translation_edit_form_alter($form, $form_state);
++  }
++
++}
+diff --git a/src/Plugin/Block/WebformBlock.php b/src/Plugin/Block/WebformBlock.php
+index a414d16..d878804 100644
+--- a/src/Plugin/Block/WebformBlock.php
++++ b/src/Plugin/Block/WebformBlock.php
+@@ -80,7 +80,7 @@ class WebformBlock extends BlockBase implements ContainerFactoryPluginInterface
+    */
+   public function blockForm($form, FormStateInterface $form_state) {
+     $wrapper_format = $this->requestStack->getCurrentRequest()
+-      ->get(MainContentViewSubscriber::WRAPPER_FORMAT);
++      ->query->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+     $is_off_canvas = in_array($wrapper_format, ['drupal_dialog.off_canvas']);
+ 
+     // Get title, description, and code example.
+diff --git a/src/Plugin/WebformHandler/RemotePostWebformHandler.php b/src/Plugin/WebformHandler/RemotePostWebformHandler.php
+index 21f5827..7c3b11f 100644
+--- a/src/Plugin/WebformHandler/RemotePostWebformHandler.php
++++ b/src/Plugin/WebformHandler/RemotePostWebformHandler.php
+@@ -1257,7 +1257,7 @@ class RemotePostWebformHandler extends WebformHandlerBase {
+       $request = $this->requestStack->getCurrentRequest();
+ 
+       // Build Ajax redirect or trusted redirect response.
+-      $wrapper_format = $request->get(MainContentViewSubscriber::WRAPPER_FORMAT);
++      $wrapper_format = $request->query->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+       $is_ajax_request = ($wrapper_format === 'drupal_ajax');
+       if ($is_ajax_request) {
+         $response = new AjaxResponse();
