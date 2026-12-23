@@ -1,0 +1,141 @@
+diff --git a/media_entity_instagram.info.yml b/media_entity_instagram.info.yml
+index 2abb094..3188732 100644
+--- a/media_entity_instagram.info.yml
++++ b/media_entity_instagram.info.yml
+@@ -2,7 +2,7 @@ name: Media Entity Instagram
+ description: 'Media Entity Instagram provider.'
+ type: module
+ package: Media
+-core_version_requirement: ^10.3 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ configure: media_entity_instagram.settings
+ dependencies:
+   - drupal:media
+diff --git a/media_entity_instagram.services.yml b/media_entity_instagram.services.yml
+index 26c2573..be6545a 100644
+--- a/media_entity_instagram.services.yml
++++ b/media_entity_instagram.services.yml
+@@ -1,6 +1,4 @@
+ services:
+   media_entity_instagram.oembed.url_resolver:
++    parent: media.oembed.url_resolver
+     class: Drupal\media_entity_instagram\OEmbed\InstagramUrlResolver
+-    autowire: true
+-    arguments:
+-      $cache_backend: '@cache.default'
+diff --git a/src/Plugin/Field/FieldFormatter/InstagramEmbedFormatter.php b/src/Plugin/Field/FieldFormatter/InstagramEmbedFormatter.php
+index cbb2fbb..09343c9 100644
+--- a/src/Plugin/Field/FieldFormatter/InstagramEmbedFormatter.php
++++ b/src/Plugin/Field/FieldFormatter/InstagramEmbedFormatter.php
+@@ -5,12 +5,14 @@ namespace Drupal\media_entity_instagram\Plugin\Field\FieldFormatter;
+ use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Config\ImmutableConfig;
++use Drupal\Core\DependencyInjection\DependencySerializationTrait;
+ use Drupal\Core\Field\Attribute\FieldFormatter;
+ use Drupal\Core\Field\FieldDefinitionInterface;
+ use Drupal\Core\Field\FieldItemListInterface;
+ use Drupal\Core\Field\FormatterBase;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
++use Drupal\Core\Logger\LoggerChannelTrait;
+ use Drupal\Core\Messenger\MessengerInterface;
+ use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\media\Entity\MediaType;
+@@ -21,7 +23,6 @@ use Drupal\media\OEmbed\ResourceException;
+ use Drupal\media\OEmbed\ResourceFetcherInterface;
+ use Drupal\media\OEmbed\UrlResolverInterface;
+ use Drupal\media_entity_instagram\Plugin\media\Source\Instagram;
+-use Psr\Log\LoggerInterface;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+@@ -38,12 +39,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+ )]
+ class InstagramEmbedFormatter extends FormatterBase {
+ 
+-  /**
+-   * The logger service.
+-   *
+-   * @var \Psr\Log\LoggerInterface
+-   */
+-  protected LoggerInterface $logger;
++  // Restore readonly dependencies in the declaring class on PHP < 8.4.
++  use DependencySerializationTrait;
++  use LoggerChannelTrait;
+ 
+   /**
+    * The media settings config.
+@@ -85,7 +83,7 @@ class InstagramEmbedFormatter extends FormatterBase {
+   public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, $label, $view_mode, array $third_party_settings, MessengerInterface $messenger, protected readonly ResourceFetcherInterface $resourceFetcher, protected readonly UrlResolverInterface $urlResolver, LoggerChannelFactoryInterface $logger_factory, ConfigFactoryInterface $config_factory, protected readonly IFrameUrlHelper $iframeUrlHelper) {
+     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings);
+     $this->messenger = $messenger;
+-    $this->logger = $logger_factory->get('media');
++    $this->setLoggerFactory($logger_factory);
+     $this->config = $config_factory->get('media.settings');
+   }
+ 
+@@ -140,7 +138,7 @@ class InstagramEmbedFormatter extends FormatterBase {
+         $resource = $this->resourceFetcher->fetchResource($resource_url);
+       }
+       catch (ResourceException $exception) {
+-        $this->logger->error("Could not retrieve the remote URL (@url).", ['@url' => $value]);
++        $this->getLogger('media')->error("Could not retrieve the remote URL (@url).", ['@url' => $value]);
+         continue;
+       }
+ 
+diff --git a/tests/src/Functional/InstagramEmbedFormatterTest.php b/tests/src/Functional/InstagramEmbedFormatterTest.php
+index 7d75b89..0f5c926 100644
+--- a/tests/src/Functional/InstagramEmbedFormatterTest.php
++++ b/tests/src/Functional/InstagramEmbedFormatterTest.php
+@@ -2,15 +2,25 @@
+ 
+ namespace Drupal\Tests\media_entity_instagram\Functional;
+ 
++use Drupal\Component\Utility\UrlHelper;
+ use Drupal\Tests\media\Functional\FieldFormatter\OEmbedFormatterTest;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for Instagram embed formatter.
+  *
+  * @group media_entity_instagram
+  */
++#[Group('media_entity_instagram')]
++#[RunTestsInSeparateProcesses]
+ class InstagramEmbedFormatterTest extends OEmbedFormatterTest {
+ 
++  /**
++   * {@inheritdoc}
++   */
++  protected static $modules = ['media_entity_instagram'];
++
+   /**
+    * {@inheritdoc}
+    */
+@@ -18,6 +28,24 @@ class InstagramEmbedFormatterTest extends OEmbedFormatterTest {
+     return \Drupal::service('extension.list.module')->getPath('media_entity_instagram') . '/tests/fixtures/oembed';
+   }
+ 
++  /**
++   * Tests the Instagram resolver with the local oEmbed provider.
++   */
++  public function testInstagramResourceUrl(): void {
++    $this->hijackProviderEndpoints();
++    $this->config('media_entity_instagram.settings')
++      ->set('facebook_app_id', '123456789')
++      ->set('facebook_app_secret', str_repeat('a', 32))
++      ->save();
++
++    $resolver = $this->container->get('media_entity_instagram.oembed.url_resolver');
++    $url = $resolver->getResourceUrl('https://instagram.com/p/B2huuS8AQVq', 480, NULL, ['hidecaption' => TRUE]);
++    $query = UrlHelper::parse($url)['query'];
++    $this->assertSame('480', $query['maxwidth']);
++    $this->assertSame('1', $query['hidecaption']);
++    $this->assertSame('1', $query['omitscript']);
++  }
++
+   /**
+    * {@inheritdoc}
+    */
