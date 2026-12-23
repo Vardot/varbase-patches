@@ -28,7 +28,6 @@
     "require": {
         "composer/installers": "~2",
         "cweagans/composer-patches": "~2.0",
-        "drupal/admin_audit_trail": "~1",
         "drupal/block_class": "~4",
         "drupal/coffee": "~2",
         "drupal/consumers": "~1",
