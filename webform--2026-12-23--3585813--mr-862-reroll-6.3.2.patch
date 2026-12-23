@@ -1,0 +1,189 @@
+diff --git a/modules/webform_cards/webform_cards.module b/modules/webform_cards/webform_cards.module
+index 6bbacf5..02833ca 100644
+--- a/modules/webform_cards/webform_cards.module
++++ b/modules/webform_cards/webform_cards.module
+@@ -103,7 +103,7 @@ function webform_cards_form_webform_edit_form_alter(array &$form, FormStateInter
+ 
+   /** @var \Drupal\webform\WebformInterface $webform */
+   $webform = $form_object->getEntity();
+-  $wrapper_format = \Drupal::request()->get(MainContentViewSubscriber::WRAPPER_FORMAT);
++  $wrapper_format = \Drupal::request()->query->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+   $is_ajax_request = ($wrapper_format === 'drupal_ajax');
+   if ($webform->hasWizardPages() && !$is_ajax_request) {
+     $form['webform_cards_convert'] = [
+diff --git a/modules/webform_entity_print/src/Hook/WebformEntityPrintHooks.php b/modules/webform_entity_print/src/Hook/WebformEntityPrintHooks.php
+index f7a5ffe..e1e33d7 100644
+--- a/modules/webform_entity_print/src/Hook/WebformEntityPrintHooks.php
++++ b/modules/webform_entity_print/src/Hook/WebformEntityPrintHooks.php
+@@ -67,7 +67,7 @@ class WebformEntityPrintHooks {
+     }
+     // Match signature element.
+     if ($signature_elements && preg_match_all('#/webform/' . $webform_id . '/(' . implode('|', $signature_elements) . ')/#', $uri, $matches)) {
+-      $webform_entity_print_token = \Drupal::request()->get('webform_entity_print_itok');
++      $webform_entity_print_token = \Drupal::request()->query->get('webform_entity_print_itok');
+       $encrypt_token = _webform_entity_print_token_generate(\Drupal::service('file_url_generator')->generateAbsoluteString($uri));
+       if ($webform_entity_print_token === $encrypt_token) {
+         /** @var \Drupal\Core\File\FileSystemInterface $file_system */
+diff --git a/modules/webform_entity_print/webform_entity_print.module b/modules/webform_entity_print/webform_entity_print.module
+index e99ee40..ac6b3aa 100644
+--- a/modules/webform_entity_print/webform_entity_print.module
++++ b/modules/webform_entity_print/webform_entity_print.module
+@@ -157,7 +157,7 @@ function _webform_entity_print_webform_submission_links(array &$build, EntityInt
+     ];
+     $route_options = ['query' => ['view_mode' => $view_mode]];
+     // Attach the URL's token query parameter used to grant view permission.
+-    $token = \Drupal::request()->get('token');
++    $token = \Drupal::request()->query->get('token');
+     if ($token && $token === $entity->getToken()) {
+       $route_options['query']['token'] = $token;
+     }
+diff --git a/modules/webform_templates/src/Controller/WebformTemplatesController.php b/modules/webform_templates/src/Controller/WebformTemplatesController.php
+index 7542977..bc248e5 100644
+--- a/modules/webform_templates/src/Controller/WebformTemplatesController.php
++++ b/modules/webform_templates/src/Controller/WebformTemplatesController.php
+@@ -59,8 +59,8 @@ class WebformTemplatesController extends ControllerBase implements ContainerInje
+    *   response to a selected webform via the filter's autocomplete.
+    */
+   public function index(Request $request, $manage = FALSE) {
+-    $keys = $request->get('search');
+-    $category = $request->get('category');
++    $keys = $request->query->get('search');
++    $category = $request->query->get('category');
+ 
+     // Handler autocomplete redirect.
+     if ($keys && preg_match('#\(([^)]+)\)$#', $keys, $match)) {
+diff --git a/modules/webform_ui/src/Form/WebformUiElementAddForm.php b/modules/webform_ui/src/Form/WebformUiElementAddForm.php
+index 5068eb5..021ac73 100644
+--- a/modules/webform_ui/src/Form/WebformUiElementAddForm.php
++++ b/modules/webform_ui/src/Form/WebformUiElementAddForm.php
+@@ -24,7 +24,7 @@ class WebformUiElementAddForm extends WebformUiElementFormBase {
+     $this->element['#type'] = $type;
+     $this->action = $this->t('created');
+ 
+-    $parent_key = $this->getRequest()->get('parent');
++    $parent_key = $this->getRequest()->query->get('parent');
+     if ($parent_key) {
+       $parent_element = $webform->getElement($parent_key);
+       if (!$parent_element) {
+diff --git a/modules/webform_ui/src/Form/WebformUiElementEditForm.php b/modules/webform_ui/src/Form/WebformUiElementEditForm.php
+index 773a648..dea693d 100644
+--- a/modules/webform_ui/src/Form/WebformUiElementEditForm.php
++++ b/modules/webform_ui/src/Form/WebformUiElementEditForm.php
+@@ -30,7 +30,7 @@ class WebformUiElementEditForm extends WebformUiElementFormBase {
+     }
+ 
+     // Handler changing element type.
+-    if ($type = $this->getRequest()->get('type')) {
++    if ($type = $this->getRequest()->query->get('type')) {
+       $webform_element = $this->getWebformElementPlugin();
+       $related_types = $webform_element->getRelatedTypes($this->element);
+       if (!isset($related_types[$type])) {
+diff --git a/src/Controller/WebformEntityController.php b/src/Controller/WebformEntityController.php
+index dd7a910..f5d7acd 100644
+--- a/src/Controller/WebformEntityController.php
++++ b/src/Controller/WebformEntityController.php
+@@ -230,7 +230,7 @@ class WebformEntityController extends ControllerBase implements ContainerInjecti
+       $source_entity = $this->requestHandler->getCurrentSourceEntity('webform');
+     }
+ 
+-    if ($token = $request->get('token')) {
++    if ($token = $request->query->get('token')) {
+       /** @var \Drupal\webform\WebformSubmissionStorageInterface $webform_submission_storage */
+       $webform_submission_storage = $this->entityTypeManager()->getStorage('webform_submission');
+       if ($entities = $webform_submission_storage->loadByProperties(['token' => $token])) {
+diff --git a/src/Entity/Webform.php b/src/Entity/Webform.php
+index 60df8c4..b4422a3 100644
+--- a/src/Entity/Webform.php
++++ b/src/Entity/Webform.php
+@@ -2159,7 +2159,7 @@ class Webform extends ConfigEntityBundleBase implements WebformInterface {
+     // If template being used to create a new webform, clear description
+     // and remove the template flag.
+     // @see \Drupal\webform_templates\Controller\WebformTemplatesController::index
+-    $is_template_duplicate = \Drupal::request()->get('template');
++    $is_template_duplicate = \Drupal::request()->query->get('template');
+     if ($duplicate->isTemplate() && !$is_template_duplicate) {
+       $duplicate->set('description', '');
+       $duplicate->set('template', FALSE);
+diff --git a/src/Form/WebformAjaxFormTrait.php b/src/Form/WebformAjaxFormTrait.php
+index 9e67316..126659d 100644
+--- a/src/Form/WebformAjaxFormTrait.php
++++ b/src/Form/WebformAjaxFormTrait.php
+@@ -74,7 +74,7 @@ trait WebformAjaxFormTrait {
+    *   TRUE if the current request is for an Ajax modal/dialog.
+    */
+   protected function isDialog() {
+-    $wrapper_format = $this->getRequest()
++    $wrapper_format = $this->getRequest()->query
+       ->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+     return (in_array($wrapper_format, [
+       'drupal_ajax',
+@@ -91,7 +91,7 @@ trait WebformAjaxFormTrait {
+    *   TRUE if the current request is for an off canvas dialog.
+    */
+   protected function isOffCanvasDialog() {
+-    $wrapper_format = $this->getRequest()
++    $wrapper_format = $this->getRequest()->query
+       ->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+     return (in_array($wrapper_format, [
+       'drupal_dialog.off_canvas',
+@@ -362,7 +362,7 @@ trait WebformAjaxFormTrait {
+    */
+   protected function getFormStateRedirectUrl(FormStateInterface $form_state) {
+     // Always check the ?destination which is used by the off-canvas/system tray.
+-    if ($this->getRequest()->get('destination')) {
++    if ($this->getRequest()->query->get('destination')) {
+       $destination = $this->getRedirectDestination()->get();
+       // Only allow local paths from the request. Browser URL parsing can turn
+       // whitespace or backslashes into an external redirect.
+diff --git a/src/Hook/WebformMaillogHooks.php b/src/Hook/WebformMaillogHooks.php
+index b12e1a2..70fe940 100644
+--- a/src/Hook/WebformMaillogHooks.php
++++ b/src/Hook/WebformMaillogHooks.php
+@@ -26,7 +26,7 @@ class WebformMaillogHooks {
+       return;
+     }
+     // Never display Maillog message via dialogs or Ajax requests.
+-    $wrapper_format = \Drupal::request()->get(MainContentViewSubscriber::WRAPPER_FORMAT);
++    $wrapper_format = \Drupal::request()->query->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+     if ($wrapper_format) {
+       return;
+     }
+diff --git a/src/Plugin/WebformElement/WebformManagedFileBase.php b/src/Plugin/WebformElement/WebformManagedFileBase.php
+index 02beaac..5ba41f0 100644
+--- a/src/Plugin/WebformElement/WebformManagedFileBase.php
++++ b/src/Plugin/WebformElement/WebformManagedFileBase.php
+@@ -1076,7 +1076,7 @@ abstract class WebformManagedFileBase extends WebformElementBase implements Webf
+     }
+ 
+     // Only validate file limits for ajax uploads.
+-    $wrapper_format = \Drupal::request()->get(MainContentViewSubscriber::WRAPPER_FORMAT);
++    $wrapper_format = \Drupal::request()->query->get(MainContentViewSubscriber::WRAPPER_FORMAT);
+     if (!$wrapper_format || !in_array($wrapper_format, ['drupal_ajax', 'drupal_modal', 'drupal_dialog'])) {
+       return;
+     }
+diff --git a/src/WebformRequest.php b/src/WebformRequest.php
+index 632d70d..53a74af 100644
+--- a/src/WebformRequest.php
++++ b/src/WebformRequest.php
+@@ -220,7 +220,7 @@ class WebformRequest implements WebformRequestInterface {
+    * {@inheritdoc}
+    */
+   public function isAjax() {
+-    return $this->request->get(AjaxResponseSubscriber::AJAX_REQUEST_PARAMETER) ? TRUE : FALSE;
++    return $this->request->query->get(AjaxResponseSubscriber::AJAX_REQUEST_PARAMETER) ? TRUE : FALSE;
+   }
+ 
+   /**
+diff --git a/src/WebformSubmissionForm.php b/src/WebformSubmissionForm.php
+index 90f6a39..0cb1849 100644
+--- a/src/WebformSubmissionForm.php
++++ b/src/WebformSubmissionForm.php
+@@ -1991,7 +1991,7 @@ class WebformSubmissionForm extends ContentEntityForm {
+       // On update, rebuild and display message unless ?destination= is set.
+       // @see \Drupal\webform\WebformSubmissionForm::setConfirmation
+       if ($state === WebformSubmissionInterface::STATE_UPDATED) {
+-        if (!$this->getRequest()->get('destination')) {
++        if (!$this->getRequest()->query->get('destination')) {
+           $this->rebuild($form, $form_state);
+         }
+       }
