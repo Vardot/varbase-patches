@@ -1,0 +1,298 @@
+diff --git a/revision_log_default.module b/revision_log_default.module
+index 2b6d69305d641115ce36eeeb6a775f3092cce764..4027b0cdcc768aa222b36a34a7d32aa191728f31 100644
+--- a/revision_log_default.module
++++ b/revision_log_default.module
+@@ -5,111 +5,18 @@
+  * Contains hook implementations for the revision_log_default module.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\revision_log_default\Hook\RevisionLogDefaultHooks;
++use Drupal\Component\Utility\DeprecationHelper;
+ use Drupal\Core\Entity\EntityInterface;
+ use Drupal\Core\Entity\ContentEntityInterface;
+-use Drupal\Core\Entity\RevisionLogInterface;
+ 
+ /**
+  * Implements hook_entity_presave().
+  */
++#[LegacyHook]
+ function revision_log_default_entity_presave(EntityInterface $entity) {
+-  if ($entity instanceof ContentEntityInterface && $entity instanceof RevisionLogInterface) {
+-    if (empty($entity->getRevisionLogMessage())) {
+-      $original = _revision_log_default_get_original($entity);
+-      $entity_type = $entity->getEntityType();
+-      if ($bundle_type = $entity_type->getBundleEntityType()) {
+-        $bundle = \Drupal::entityTypeManager()
+-          ->getStorage($bundle_type)
+-          ->load($entity->bundle());
+-        if ($bundle instanceof EntityInterface) {
+-          $label = $bundle->label();
+-        }
+-      }
+-      // Fall back to entity type label if not bundle-able or bundle is missing.
+-      if (!isset($label)) {
+-        $label = $entity_type->getLabel();
+-      }
+-      // Use the current timestamp if the revision_timestamp is the same as its
+-      // original value (often happens with custom code, REST, and Quick Edit).
+-      if (($original && $entity->getRevisionCreationTime() === $original->getRevisionCreationTime()) || empty($entity->getRevisionCreationTime())) {
+-        $entity->setRevisionCreationTime(\Drupal::time()->getRequestTime());
+-      }
+-      // The revision UID is not always set correctly, in particular when using
+-      // the command line or when running migrations.
+-      $current_user_id = \Drupal::currentUser()->id();
+-      if ($current_user_id === 0 && method_exists($entity, 'getOwnerId')) {
+-        $entity->setRevisionUserId($entity->getOwnerId());
+-      }
+-      else {
+-        $entity->setRevisionUserId($current_user_id);
+-      }
+-      if ($entity->isNew()) {
+-        $entity->setRevisionLogMessage(t('Created new @label', [
+-          '@label' => $label,
+-        ]));
+-      }
+-      elseif ($entity->isNewTranslation()) {
+-        $entity->setRevisionLogMessage(t('Created @language translation', [
+-          '@language' => $entity->language()->getName(),
+-        ]));
+-      }
+-      else {
+-        $changed_fields = [];
+-        $ignore = ['changed', $entity_type->getKey('revision')];
+-        /** @var \Drupal\Core\Field\FieldItemListInterface $field_items */
+-        foreach ($entity as $field_name => $field_items) {
+-          // Workaround for the weird empty comment always added to the list.
+-          $is_comment = is_a($field_items, '\Drupal\comment\CommentFieldItemList');
+-          if ($is_comment || in_array($field_name, $ignore, TRUE) || strpos($field_name, 'revision') !== FALSE || ($field_name === 'path' && isset($entity->path->pathauto))) {
+-            continue;
+-          }
+-          // If the original doesn't have the field, mark the change.
+-          if (!$original->hasField($field_name)) {
+-            $changed_fields[] = $field_items->getDataDefinition()->getLabel();
+-            continue;
+-          }
+-          $original_field_items = $original->get($field_name);
+-          // Workaround for path fields being funky.
+-          if (is_a($field_items, '\Drupal\path\Plugin\Field\FieldType\PathFieldItemList')) {
+-            // Paths are too complex for normal equals logic.
+-            $first_original_field_item = $original_field_items->first();
+-            $first_field_item = $field_items->first();
+-            if ($first_original_field_item && $first_field_item) {
+-              $original_path = isset($first_original_field_item->getValue()['alias']) ? $first_original_field_item->getValue()['alias'] : '';
+-              $path = isset($first_field_item->getValue()['alias']) ? $first_field_item->getValue()['alias'] : '';
+-              if ($original_path !== $path) {
+-                $changed_fields[] = $field_items->getDataDefinition()->getLabel();
+-              }
+-            }
+-            continue;
+-          }
+-          // This logic should, ideally, support all other field types.
+-          if (!$field_items->equals($original_field_items)) {
+-            $changed_fields[] = $field_items->getDataDefinition()->getLabel();
+-          }
+-        }
+-        if (!empty($changed_fields)) {
+-          if (count($changed_fields) <= 2) {
+-            $entity->setRevisionLogMessage(\Drupal::translation()->formatPlural(count($changed_fields), 'Updated the @fields field', 'Updated the @fields fields', [
+-              '@fields' => implode(' and ', $changed_fields),
+-            ]));
+-          }
+-          else {
+-            $last_field = array_pop($changed_fields);
+-            $entity->setRevisionLogMessage(t('Updated the @fields, and @last_field fields', [
+-              '@fields' => implode(', ', $changed_fields),
+-              '@last_field' => $last_field,
+-            ]));
+-          }
+-        }
+-        else {
+-          $entity->setRevisionLogMessage(t('Updated @label', [
+-            '@label' => $label,
+-          ]));
+-        }
+-      }
+-    }
+-  }
++  \Drupal::service(RevisionLogDefaultHooks::class)->entityPresave($entity);
+ }
+ 
+ /**
+@@ -146,5 +53,5 @@ function _revision_log_default_get_original(ContentEntityInterface $entity) {
+       return $latest->getTranslation($langcode);
+     }
+   }
+-  return $entity->original;
++  return DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $entity->getOriginal(), fn() => $entity->original);
+ }
+diff --git a/revision_log_default.services.yml b/revision_log_default.services.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..8adc894e3788c064a555d174c8a68364e00049a8
+--- /dev/null
++++ b/revision_log_default.services.yml
+@@ -0,0 +1,4 @@
++services:
++  Drupal\revision_log_default\Hook\RevisionLogDefaultHooks:
++    class: Drupal\revision_log_default\Hook\RevisionLogDefaultHooks
++    autowire: true
+diff --git a/src/Hook/RevisionLogDefaultHooks.php b/src/Hook/RevisionLogDefaultHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..9159304708e03d7d9b25a4bafba9db34fb1c9a03
+--- /dev/null
++++ b/src/Hook/RevisionLogDefaultHooks.php
+@@ -0,0 +1,122 @@
++<?php
++
++namespace Drupal\revision_log_default\Hook;
++
++use Drupal\Core\Entity\RevisionLogInterface;
++use Drupal\Core\Entity\ContentEntityInterface;
++use Drupal\Core\Entity\EntityInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for revision_log_default.
++ */
++class RevisionLogDefaultHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_entity_presave().
++   */
++  #[Hook('entity_presave')]
++  public function entityPresave(EntityInterface $entity) {
++    if ($entity instanceof ContentEntityInterface && $entity instanceof RevisionLogInterface) {
++      if (empty($entity->getRevisionLogMessage())) {
++        $original = _revision_log_default_get_original($entity);
++        $entity_type = $entity->getEntityType();
++        if ($bundle_type = $entity_type->getBundleEntityType()) {
++          $bundle = \Drupal::entityTypeManager()->getStorage($bundle_type)->load($entity->bundle());
++          if ($bundle instanceof EntityInterface) {
++            $label = $bundle->label();
++          }
++        }
++        // Fall back to entity type label if not bundle-able or bundle is missing.
++        if (!isset($label)) {
++          $label = $entity_type->getLabel();
++        }
++        // Use the current timestamp if the revision_timestamp is the same as its
++        // original value (often happens with custom code, REST, and Quick Edit).
++        if ($original && $entity->getRevisionCreationTime() === $original->getRevisionCreationTime() || empty($entity->getRevisionCreationTime())) {
++          $entity->setRevisionCreationTime(\Drupal::time()->getRequestTime());
++        }
++        // The revision UID is not always set correctly, in particular when using
++        // the command line or when running migrations.
++        $current_user_id = \Drupal::currentUser()->id();
++        if ($current_user_id === 0 && method_exists($entity, 'getOwnerId')) {
++          $entity->setRevisionUserId($entity->getOwnerId());
++        }
++        else {
++          $entity->setRevisionUserId($current_user_id);
++        }
++        if ($entity->isNew()) {
++          $entity->setRevisionLogMessage($this->t('Created new @label', [
++            '@label' => $label,
++          ]));
++        }
++        elseif ($entity->isNewTranslation()) {
++          $entity->setRevisionLogMessage($this->t('Created @language translation', [
++            '@language' => $entity->language()->getName(),
++          ]));
++        }
++        else {
++          $changed_fields = [];
++          $ignore = [
++            'changed',
++            $entity_type->getKey('revision'),
++          ];
++          /** @var \Drupal\Core\Field\FieldItemListInterface $field_items */
++          foreach ($entity as $field_name => $field_items) {
++            // Workaround for the weird empty comment always added to the list.
++            $is_comment = is_a($field_items, '\Drupal\comment\CommentFieldItemList');
++            if ($is_comment || in_array($field_name, $ignore, TRUE) || strpos($field_name, 'revision') !== FALSE || $field_name === 'path' && isset($entity->path->pathauto)) {
++              continue;
++            }
++            // If the original doesn't have the field, mark the change.
++            if (!$original->hasField($field_name)) {
++              $changed_fields[] = $field_items->getDataDefinition()->getLabel();
++              continue;
++            }
++            $original_field_items = $original->get($field_name);
++            // Workaround for path fields being funky.
++            if (is_a($field_items, '\Drupal\path\Plugin\Field\FieldType\PathFieldItemList')) {
++              // Paths are too complex for normal equals logic.
++              $first_original_field_item = $original_field_items->first();
++              $first_field_item = $field_items->first();
++              if ($first_original_field_item && $first_field_item) {
++                $original_path = $first_original_field_item->getValue()['alias'] ?? '';
++                $path = $first_field_item->getValue()['alias'] ?? '';
++                if ($original_path !== $path) {
++                  $changed_fields[] = $field_items->getDataDefinition()->getLabel();
++                }
++              }
++              continue;
++            }
++            // This logic should, ideally, support all other field types.
++            if (!$field_items->equals($original_field_items)) {
++              $changed_fields[] = $field_items->getDataDefinition()->getLabel();
++            }
++          }
++          if (!empty($changed_fields)) {
++            if (count($changed_fields) <= 2) {
++              $entity->setRevisionLogMessage(\Drupal::translation()->formatPlural(count($changed_fields), 'Updated the @fields field', 'Updated the @fields fields', [
++                '@fields' => implode(' and ', $changed_fields),
++              ]));
++            }
++            else {
++              $last_field = array_pop($changed_fields);
++              $entity->setRevisionLogMessage($this->t('Updated the @fields, and @last_field fields', [
++                '@fields' => implode(', ', $changed_fields),
++                '@last_field' => $last_field,
++              ]));
++            }
++          }
++          else {
++            $entity->setRevisionLogMessage($this->t('Updated @label', [
++              '@label' => $label,
++            ]));
++          }
++        }
++      }
++    }
++  }
++
++}
+diff --git a/tests/src/Kernel/RevisionLogDefaultTest.php b/tests/src/Kernel/RevisionLogDefaultTest.php
+index 482027c4966b289b07e4c498f839c05f4994b6aa..b92db6fd672b6509c1c6846b41eedc28e55c565b 100644
+--- a/tests/src/Kernel/RevisionLogDefaultTest.php
++++ b/tests/src/Kernel/RevisionLogDefaultTest.php
+@@ -2,6 +2,9 @@
+ 
+ namespace Drupal\Tests\revision_log_default\Kernel;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++use Drupal\Component\Utility\DeprecationHelper;
+ use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+ use Drupal\language\Entity\ConfigurableLanguage;
+ use Drupal\node\Entity\Node;
+@@ -13,6 +16,8 @@ use Drupal\revision_log_entity_test\Entity\RevisionLogTestEntity;
+  *
+  * @group revision_log_default
+  */
++#[Group('revision_log_default')]
++#[RunTestsInSeparateProcesses]
+ class RevisionLogDefaultTest extends EntityKernelTestBase {
+ 
+   /**
+@@ -39,7 +44,7 @@ class RevisionLogDefaultTest extends EntityKernelTestBase {
+       'name' => 'page',
+     ]);
+     $type->save();
+-    node_add_body_field($type);
++    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.3.0', fn() => $this->createBodyField('node', $type->id()), fn() => node_add_body_field($type));
+ 
+     ConfigurableLanguage::createFromLangcode('fr')->save();
+ 
