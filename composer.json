@@ -68,6 +68,9 @@
             "drupal/editoria11y": {
                 "Issue #3625548: TypeError in the dialog:aftercreate listener when the checker panel is not on the page (setting 'zIndex')": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/editoria11y--2026-12-23--3625548--mr-118-panel-style.patch"
             },
+            "drupal/gin": {
+                "Drupal 12: register the hooks of the includes/*.theme files in a Hook class (Issue #3598596 was closed, Gin does not plan Drupal 12 support)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/gin--2026-12-23--3598596--drupal-12-hooks-of-includes.patch"
+            },
             "drupal/entity_clone": {
                 "Issue #3388460: Fatal error on cloning a menu link (D10 site)": "https://www.drupal.org/files/issues/2023-10-17/3388460-7.patch"
             },
