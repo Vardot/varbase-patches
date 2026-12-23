@@ -54,6 +54,9 @@
             "drupal/ai_agents": {
                 "fix: #3586043 Array to string conversion in Token::doReplace() when a dynamical token value is an array (applyTokens)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_agents--2026-12-23--3586043--mr-378.patch"
             },
+            "drupal/gemini_provider": {
+                "Drupal 12: pass the Choice constraint options of the config schema as named options (upstream issue to be filed)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/gemini_provider--2026-12-23--choice-constraint-named-options.patch"
+            },
             "drupal/ai_provider_anthropic": {
                 "fix: #3607044 Chat: requests rejected when the conversation ends with a non-user (assistant/system) message": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_provider_anthropic--2026-06-30--3607044--mr-30.patch"
             },
