@@ -1,0 +1,48 @@
+diff --git a/js/ckeditor5_premium_features.js b/js/ckeditor5_premium_features.js
+index 7776474f17846d0774a0b3b5c6b5796f0f1e710f..f034b6fc2b036a622178c652287d1e7b8df0c6c4 100644
+--- a/js/ckeditor5_premium_features.js
++++ b/js/ckeditor5_premium_features.js
+@@ -27,10 +27,12 @@
+         window.CKEDITOR[name] = plugin;
+       }
+     });
+-    if (window.CKEDITOR_PREMIUM_FEATURES && window.CKEDITOR_PREMIUM_FEATURES.Template) {
+-      window.CKEDITOR.Template = window.CKEDITOR_PREMIUM_FEATURES.Template;
++    // "Template" is also the UI Template class of CKEditor 5, which other
++    // plugins read from the CKEDITOR global: the Content templates plugin is
++    // exposed under its own name instead of replacing that class.
++    if (window.CKEDITOR_PREMIUM_FEATURES.Template) {
++      window.CKEDITOR.ContentTemplates = window.CKEDITOR_PREMIUM_FEATURES.Template;
+     }
+-
+   }
+ 
+   Drupal.editors.ckeditor5.attach = function(element, format) {
+diff --git a/modules/ckeditor5_premium_features_productivity_pack/ckeditor5_premium_features_productivity_pack.ckeditor5.yml b/modules/ckeditor5_premium_features_productivity_pack/ckeditor5_premium_features_productivity_pack.ckeditor5.yml
+index 6dc2f8fc91f766c579b53ddc12facd4232976b65..bca503c6b2436a2037b70630ca9e70afd620a0f5 100644
+--- a/modules/ckeditor5_premium_features_productivity_pack/ckeditor5_premium_features_productivity_pack.ckeditor5.yml
++++ b/modules/ckeditor5_premium_features_productivity_pack/ckeditor5_premium_features_productivity_pack.ckeditor5.yml
+@@ -41,7 +41,7 @@ ckeditor5_premium_features_productivity_pack_format_painter:
+ ckeditor5_premium_features_productivity_pack_content_templates:
+   ckeditor5:
+     plugins:
+-      - template.Template
++      - template.ContentTemplates
+   drupal:
+     label: Content templates
+     elements: false
+diff --git a/modules/ckeditor5_premium_features_realtime_collaboration/src/BundleUploadHelper.php b/modules/ckeditor5_premium_features_realtime_collaboration/src/BundleUploadHelper.php
+index 6a97c8ccd141619a41dc3e7b776673218fcb0ba3..1e08ee8d1a38af461551f37958427ed3a8e6ba24 100644
+--- a/modules/ckeditor5_premium_features_realtime_collaboration/src/BundleUploadHelper.php
++++ b/modules/ckeditor5_premium_features_realtime_collaboration/src/BundleUploadHelper.php
+@@ -205,7 +205,9 @@ class BundleUploadHelper {
+         }
+         elseif (str_contains($provider, 'ckeditor5_premium_features') && !in_array($ckeditor5PluginId, $customPremiumPlugins)) {
+           $parts = explode('.', $ckeditor5PluginId);
+-          $plugins[] = 'CKEDITOR_PREMIUM_FEATURES.' . $parts[1];
++          // The Content templates plugin is exported as "Template".
++          $name = $parts[1] === 'ContentTemplates' ? 'Template' : $parts[1];
++          $plugins[] = 'CKEDITOR_PREMIUM_FEATURES.' . $name;
+         }
+         // The contrib, custom and premium plugins are gathered in the CKEditor5 global namespace.
+         else {
