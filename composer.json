@@ -164,7 +164,8 @@
                 "Issue #3596668: Automated Drupal 12 compatibility fixes for content_lock 3.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/content_lock--2026-12-23--3596668--breaklock-execute-signature.patch"
             },
             "drupal/tagify": {
-                "fix: #3555084 Exposed filter tag input missing label; add aria-labelledby to Tagify input and propagate to contenteditable": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/tagify--2026-11-25--3555084--mr-270.patch"
+                "fix: #3555084 Exposed filter tag input missing label; add aria-labelledby to Tagify input and propagate to contenteditable": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/tagify--2026-11-25--3555084--mr-270.patch",
+                "Drupal 12: pass the Choice constraint options of the config schema as named options (upstream issue to be filed)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/tagify--2026-12-23--choice-constraint-named-options.patch"
             },
             "drupal/webform_views": {
                 "task: #3578380 Fix \"null as array offset\" deprecation in WebformSubmissionViewsData::getViewsData()": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform_views--2026-11-18--3578380--mr-42.patch"
