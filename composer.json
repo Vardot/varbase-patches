@@ -244,7 +244,8 @@
                 "Issue #3614713: Support CacheableMetadata parameter for entity operations": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3614713--mr-909.patch",
                 "Issue #3618674: The removed $entity->original magic property is still used in five places, breaking Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3618674--mr-930.patch",
                 "Issue #3585813: Replace calls to deprecated method get() of class Symfony\\Component\\HttpFoundation\\Request": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3585813--mr-862-reroll-6.3.2.patch",
-                "Issue #3618889: Drupal 12 removes theme hook includes, so webform's preprocess functions never run and a webform renders empty": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3618889--mr-932-reroll-6.3.2.patch"
+                "Issue #3618889: Drupal 12 removes theme hook includes, so webform's preprocess functions never run and a webform renders empty": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3618889--mr-932-reroll-6.3.2.patch",
+                "Issue #3603992: Make Drupal 12 compatible while keeping Drupal 10 compatible": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-23--3603992--mr-972-include-hooks-and-request-get.patch"
             },
             "drupal/access_unpublished": {
                 "Issue #3594523: Automated Drupal 12 compatibility fixes for access_unpublished 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/access_unpublished--2026-12-22--3594523--mr-55--commit-012ca8e.patch"
