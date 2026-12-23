@@ -1,0 +1,110 @@
+diff --git a/src/Entity/ReviewRuleListBuilder.php b/src/Entity/ReviewRuleListBuilder.php
+index 0b37261b6968a048da506405fae7d7089fad1232..9532fa8df2f8481088139c953a93963c28317f25 100644
+--- a/src/Entity/ReviewRuleListBuilder.php
++++ b/src/Entity/ReviewRuleListBuilder.php
+@@ -77,7 +77,7 @@ class ReviewRuleListBuilder extends ConfigEntityListBuilder {
+    */
+   public function getDefaultOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL): array {
+     $cacheability ??= new CacheableMetadata();
+-    $operations = parent::getDefaultOperations($entity);
++    $operations = parent::getDefaultOperations($entity, $cacheability);
+ 
+     // The permission the route itself requires, not the entity's update
+     // access. Those are different permissions, so checking the wrong one hides
+diff --git a/src/Plugin/AiFunctionCall/AiContentReviewResult.php b/src/Plugin/AiFunctionCall/AiContentReviewResult.php
+index 28f115800fa22e4e4c4a7d1ccfd2174b65cefe12..dc88ab4cac7fe21fe6aa9e73cc3512cf1fe47ad0 100644
+--- a/src/Plugin/AiFunctionCall/AiContentReviewResult.php
++++ b/src/Plugin/AiFunctionCall/AiContentReviewResult.php
+@@ -4,6 +4,7 @@ namespace Drupal\ai_content_review\Plugin\AiFunctionCall;
+ 
+ use Drupal\Component\Serialization\Json;
+ use Drupal\Core\Plugin\Context\ContextDefinition;
++use Drupal\Core\Plugin\Context\ContextDefinitionInterface;
+ use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\ai\Attribute\FunctionCall;
+ use Drupal\ai\Base\FunctionCallBase;
+@@ -66,9 +67,6 @@ use Drupal\ai_content_review\Entity\ReviewRecordInterface;
+         label: new TranslatableMarkup("Suggestions"),
+         description: new TranslatableMarkup("A JSON array of suggestion objects. Each object must have: type (string, one of the allowed plugin IDs), target (string, the exact Drupal field machine name such as 'body' or 'field_summary', or null), original_value (string, the exact current field value to replace, or null), suggested_value (string, the replacement value, or null), rationale (string, required). Pass an empty array [] when there are no suggestions."),
+         required: FALSE,
+-        constraints: [
+-          'ComplexToolItems' => AiContentReviewSuggestionItem::class,
+-        ],
+       ),
+     ],
+ )]
+@@ -109,6 +107,44 @@ class AiContentReviewResult extends FunctionCallBase implements ExecutableFuncti
+    */
+   protected array $suggestions = [];
+ 
++  /**
++   * {@inheritdoc}
++   */
++  public function getContextDefinition($name) {
++    $definition = parent::getContextDefinition($name);
++    if ($name === 'suggestions') {
++      static::addSuggestionItemsConstraint($definition);
++    }
++    return $definition;
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function getContextDefinitions() {
++    $definitions = parent::getContextDefinitions();
++    if (isset($definitions['suggestions'])) {
++      static::addSuggestionItemsConstraint($definitions['suggestions']);
++    }
++    return $definitions;
++  }
++
++  /**
++   * Adds the ComplexToolItems constraint to the suggestions definition.
++   *
++   * Drupal 12 only takes the options as an array, which AI before 1.6 cannot
++   * read, so the constraint is not declared in the attribute.
++   *
++   * @param \Drupal\Core\Plugin\Context\ContextDefinitionInterface $definition
++   *   The suggestions context definition.
++   */
++  protected static function addSuggestionItemsConstraint(ContextDefinitionInterface $definition): void {
++    $options = (int) \Drupal::VERSION >= 12
++      ? ['value' => AiContentReviewSuggestionItem::class]
++      : AiContentReviewSuggestionItem::class;
++    $definition->setConstraints(['ComplexToolItems' => $options] + $definition->getConstraints());
++  }
++
+   /**
+    * {@inheritdoc}
+    */
+diff --git a/templates/ai-review-criterion-detail.html.twig b/templates/ai-review-criterion-detail.html.twig
+index aa733a5c045dbfc64d919bc993e44ed6f1ada7dc..25530963f24512e979b16aa272d681c10e0d4464 100644
+--- a/templates/ai-review-criterion-detail.html.twig
++++ b/templates/ai-review-criterion-detail.html.twig
+@@ -103,7 +103,7 @@
+                 {%- if suggestion.applied_at and suggestion.applied_by_name -%}
+                   {{ 'Applied on @date by @name'|t({
+                     '@date': suggestion.applied_at|date('Y-m-d'),
+-                    '@name': suggestion.applied_by_name
++                    '@name': suggestion.applied_by_name,
+                   }) }}
+                 {%- elseif suggestion.applied_at -%}
+                   {{ 'Applied on @date'|t({'@date': suggestion.applied_at|date('Y-m-d')}) }}
+diff --git a/templates/ai-review-sidebar-row.html.twig b/templates/ai-review-sidebar-row.html.twig
+index 40c0246f42c9a3fb6e5bccc6699b959275d43359..42fac9c6c3d855e1ac720103a32c12eb0a9de9bd 100644
+--- a/templates/ai-review-sidebar-row.html.twig
++++ b/templates/ai-review-sidebar-row.html.twig
+@@ -33,9 +33,9 @@
+  */
+ #}
+ {% set severity_modifiers = {
+-  'good': 'ai-icon--supported',
+-  'warning': 'ai-icon--warning',
+-  'critical': 'ai-icon--not-supported',
++  good: 'ai-icon--supported',
++  warning: 'ai-icon--warning',
++  critical: 'ai-icon--not-supported',
+ } %}
+ {% set row_classes = [
+   'ai-review__row',
