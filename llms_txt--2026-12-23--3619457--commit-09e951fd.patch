@@ -1,0 +1,764 @@
+diff --git a/llms_txt.module b/llms_txt.module
+new file mode 100644
+index 0000000..277ce48
+--- /dev/null
++++ b/llms_txt.module
+@@ -0,0 +1,54 @@
++<?php
++
++/**
++ * @file
++ * Primary module hooks for llms_txt module.
++ */
++
++declare(strict_types = 1);
++
++/**
++ * Copyright (C) 2026 PRONOVIX GROUP.
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License
++ * as published by the Free Software Foundation; either version 2
++ * of the License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301,
++ * USA.
++ */
++
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\Core\Render\BubbleableMetadata;
++use Drupal\llms_txt\Hook\LlmsTxtHooks;
++
++/**
++ * Implements hook_token_info().
++ */
++#[LegacyHook]
++function llms_txt_token_info(): array {
++  return \Drupal::service(LlmsTxtHooks::class)->tokenInfo();
++}
++
++/**
++ * Implements hook_tokens().
++ */
++#[LegacyHook]
++function llms_txt_tokens(string $type, array $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array {
++  return \Drupal::service(LlmsTxtHooks::class)->tokens($type, $tokens, $data, $options, $bubbleable_metadata);
++}
++
++/**
++ * Checks whether any CT has the llms.txt section field attached.
++ */
++function _llms_txt_content_section_field_exists(): bool {
++  return \Drupal::service(LlmsTxtHooks::class)->contentSectionFieldExists();
++}
+diff --git a/llms_txt.services.yml b/llms_txt.services.yml
+index ce3d53c..0881696 100644
+--- a/llms_txt.services.yml
++++ b/llms_txt.services.yml
+@@ -1,4 +1,9 @@
+ services:
++  Drupal\llms_txt\Hook\LlmsTxtHooks:
++    autowire: true
++    arguments:
++      $htmlConverter: '@?markdownify.html_converter'
++
+   Drupal\llms_txt\HttpKernel\LlmsTxtOnlyOnDefaultPathProcessor:
+     class: Drupal\llms_txt\HttpKernel\LlmsTxtOnlyOnDefaultPathProcessor
+     tags:
+diff --git a/llms_txt.tokens.inc b/llms_txt.tokens.inc
+deleted file mode 100644
+index d94fb85..0000000
+--- a/llms_txt.tokens.inc
++++ /dev/null
+@@ -1,208 +0,0 @@
+-<?php
+-
+-/**
+- * @file
+- * File to add menu markdown tokens.
+- */
+-
+-declare(strict_types = 1);
+-
+-/**
+- * Copyright (C) 2025 PRONOVIX GROUP.
+- *
+- * This program is free software; you can redistribute it and/or
+- * modify it under the terms of the GNU General Public License
+- * as published by the Free Software Foundation; either version 2
+- * of the License, or (at your option) any later version.
+- *
+- * This program is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with this program; if not, write to the Free Software
+- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301,
+- * USA.
+- */
+-
+-use Drupal\Core\Cache\CacheableMetadata;
+-use Drupal\Core\Menu\MenuTreeParameters;
+-use Drupal\Core\Render\BubbleableMetadata;
+-use Drupal\system\Entity\Menu;
+-use Drupal\views\Views;
+-
+-/**
+- * Implements hook_token_info().
+- */
+-function llms_txt_token_info(): array {
+-  $info = [
+-    'types' => [],
+-    'tokens' => [],
+-  ];
+-  $info['types']['llms_txt_markdown_menu'] = [
+-    'name' => t('llms.txt: Markdown menu'),
+-    'description' => t('Tokens that render menu items as Markdown-formatted lists for inclusion in llms.txt files.'),
+-  ];
+-  if (\Drupal::moduleHandler()->moduleExists('markdownify_views')) {
+-    $info['types']['llms_txt_views'] = [
+-      'name' => t('llms.txt: Views'),
+-      'description' => t('Tokens that render Views output as Markdown content for llms.txt files. Views must be tagged with "llms_txt_section" and configured to produce Markdown-compatible output (e.g., urls should use absolute URLs suffixed with .md for markdown versions). Contextual arguments are not supported.'),
+-    ];
+-    /** @var \Drupal\views\ViewEntityInterface[] $views */
+-    $views = \Drupal::service('entity_type.manager')
+-      ->getStorage('view')
+-      ->loadByProperties(['tag' => 'llms_txt_section']);
+-    foreach ($views as $view) {
+-      foreach ($view->get('display') as $display) {
+-        $info['tokens']['llms_txt_views'][$view->id() . ':' . $display['id']] = [
+-          'name' => sprintf('%s (%s)', $view->label(), $display['display_title']),
+-          'description' => t('Renders the "@display" display of the "@view" view as Markdown content.', [
+-            '@display' => $display['display_title'],
+-            '@view' => $view->label(),
+-          ]),
+-        ];
+-      }
+-    }
+-  }
+-
+-  /** @var \Drupal\system\MenuInterface[] $menus */
+-  $menus = Drupal::entityTypeManager()->getStorage('menu')->loadMultiple();
+-  foreach ($menus as $menu) {
+-    $info['tokens']['llms_txt_markdown_menu'][$menu->id()] = [
+-      'name' => $menu->label(),
+-      'description' => $menu->getDescription() ?: t('Renders the "@menu" menu as a Markdown-formatted list.', [
+-        '@menu' => $menu->label(),
+-      ]),
+-    ];
+-  }
+-
+-  return $info;
+-}
+-
+-/**
+- * Checks whether any content entity type has the llms.txt section field attached.
+- */
+-function _llms_txt_content_section_field_exists(): bool {
+-  $field_map = \Drupal::service('entity_field.manager')->getFieldMap();
+-  foreach ($field_map as $entity_type_fields) {
+-    if (array_key_exists('field_llms_txt_content_section', $entity_type_fields)) {
+-      return TRUE;
+-    }
+-  }
+-  return FALSE;
+-}
+-
+-/**
+- * Helper function to recursively traverse menu tree in depth-first order.
+- *
+- * @param \Drupal\Core\Menu\MenuLinkTreeElement[] $tree
+- *   The menu tree to traverse.
+- * @param array $lines
+- *   Array to collect formatted lines (passed by reference).
+- * @param \Drupal\Core\Render\BubbleableMetadata $bubbleable_metadata
+- *   Bubbleable metadata to collect cache info.
+- * @param int $depth
+- *   Current depth level (1-based).
+- */
+-function _llms_txt_traverse_menu_tree(array $tree, array &$lines, BubbleableMetadata $bubbleable_metadata, int $depth = 1): void {
+-  assert($depth >= 1);
+-  foreach ($tree as $item) {
+-    // Check access.
+-    if ($item->access === NULL) {
+-      continue;
+-    }
+-
+-    $bubbleable_metadata->addCacheableDependency($item->access);
+-    if (!$item->access->isAllowed()) {
+-      continue;
+-    }
+-
+-    $bubbleable_metadata->addCacheableDependency($item->link);
+-
+-    // Format the current item.
+-    $prefix = str_repeat('  ', $depth - 1);
+-    $title = $item->link->getTitle();
+-    $url_object = $item->link->getUrlObject();
+-    $details = (string) $item->link->getDescription();
+-
+-    // Render <nolink> menu items as plain text.
+-    if ($url_object->isRouted() && $url_object->getRouteName() === '<nolink>') {
+-      $line = sprintf('%s- %s', $prefix, $title);
+-    }
+-    else {
+-      $url = $url_object->setAbsolute()->toString();
+-      $line = sprintf('%s- [%s](%s)', $prefix, $title, $url);
+-    }
+-
+-    if ($details !== '') {
+-      $line .= ': ' . $details;
+-    }
+-    $lines[] = $line;
+-
+-    // Recursively process children immediately after parent (depth-first).
+-    if ($item->hasChildren && !empty($item->subtree)) {
+-      _llms_txt_traverse_menu_tree($item->subtree, $lines, $bubbleable_metadata, $depth + 1);
+-    }
+-  }
+-}
+-
+-/**
+- * Implements hook_tokens().
+- */
+-function llms_txt_tokens(string $type, array $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array {
+-  $replacements = [];
+-
+-  if ($type === 'llms_txt_markdown_menu') {
+-    $manipulators = [
+-      ['callable' => 'menu.default_tree_manipulators:checkAccess'],
+-      ['callable' => 'menu.default_tree_manipulators:generateIndexAndSort'],
+-    ];
+-
+-    $parameters = new MenuTreeParameters();
+-    // Make this configurable if necessary.
+-    $parameters->setMaxDepth(3);
+-    $parameters->onlyEnabledLinks();
+-
+-    $menu_tree = \Drupal::menuTree();
+-
+-    /** @var \Drupal\system\MenuInterface[] $menus */
+-    $menus = Menu::loadMultiple(array_keys($tokens));
+-    foreach ($menus as $menu_name => $menu) {
+-      $bubbleable_metadata->addCacheableDependency($menu);
+-      $tree = $menu_tree->load($menu_name, $parameters);
+-      $tree = $menu_tree->transform($tree, $manipulators);
+-
+-      $lines = [];
+-      // Recursive depth-first traversal to maintain parent-child adjacency.
+-      _llms_txt_traverse_menu_tree($tree, $lines, $bubbleable_metadata);
+-
+-      // @phpstan-ignore offsetAccess.invalidOffset
+-      $replacements[$tokens[$menu_name]] = implode(PHP_EOL, $lines);
+-    }
+-  }
+-  elseif ($type === 'llms_txt_views' && \Drupal::moduleHandler()->moduleExists('markdownify_views')) {
+-    if (!_llms_txt_content_section_field_exists()) {
+-      return $replacements;
+-    }
+-    foreach ($tokens as $name => $original) {
+-      [$view_id, $display_id] = explode(':', $name, 2);
+-      if (!empty($view_id) && !empty($display_id)) {
+-        $view = Views::getView($view_id);
+-        if ($view !== NULL && $view->access($display_id)) {
+-          $build = [
+-            '#type' => 'view',
+-            '#name' => $view_id,
+-            '#display_id' => $display_id,
+-          ];
+-          $html = \Drupal::service('renderer')->renderInIsolation($build);
+-          $bubbleable_metadata->addCacheableDependency(CacheableMetadata::createFromRenderArray($build));
+-          $markdown = \Drupal::service('markdownify.html_converter')->convert((string) $html);
+-          $replacements[$original] = $markdown;
+-        }
+-      }
+-    }
+-  }
+-
+-  return $replacements;
+-}
+diff --git a/src/Entity/LlmsTxtSection.php b/src/Entity/LlmsTxtSection.php
+index 4d75a70..b8cae9a 100644
+--- a/src/Entity/LlmsTxtSection.php
++++ b/src/Entity/LlmsTxtSection.php
+@@ -23,6 +23,7 @@
+ 
+ namespace Drupal\llms_txt\Entity;
+ 
++use Drupal\Core\Entity\Attribute\ContentEntityType;
+ use Drupal\Core\Entity\ContentEntityBase;
+ use Drupal\Core\Entity\EntityPublishedInterface;
+ use Drupal\Core\Entity\EntityPublishedTrait;
+@@ -33,52 +34,51 @@
+ /**
+  * Defines the llms.txt section entity class.
+  *
+- * @ContentEntityType(
+- *   id = "llms_txt_section",
+- *   label = @Translation("llms.txt section"),
+- *   label_collection = @Translation("llms.txt sections"),
+- *   label_singular = @Translation("llms.txt section"),
+- *   label_plural = @Translation("llms.txt sections"),
+- *   label_count = @PluralTranslation(
+- *     singular = "@count llms.txt sections",
+- *     plural = "@count llms.txt sections",
+- *   ),
+- *   handlers = {
+- *     "list_builder" = "Drupal\llms_txt\Form\LlmsTxtSectionOverviewForm",
+- *     "access" = "Drupal\llms_txt\Entity\LlmsTxtSectionAccessHandler",
+- *     "views_data" = "Drupal\views\EntityViewsData",
+- *     "form" = {
+- *       "add" = "Drupal\llms_txt\Form\LlmsTxtSectionForm",
+- *       "edit" = "Drupal\llms_txt\Form\LlmsTxtSectionForm",
+- *       "delete" = "Drupal\Core\Entity\ContentEntityDeleteForm",
+- *       "delete-multiple-confirm" = "Drupal\Core\Entity\Form\DeleteMultipleForm",
+- *     },
+- *     "route_provider" = {
+- *       "html" = "Drupal\Core\Entity\Routing\AdminHtmlRouteProvider",
+- *     },
+- *   },
+- *   base_table = "llms_txt_section",
+- *   admin_permission = "administer llms.txt configuration",
+- *   collection_permission = "administer llms.txt sections",
+- *   entity_keys = {
+- *     "id" = "id",
+- *     "label" = "title",
+- *     "uuid" = "uuid",
+- *     "weight" = "weight",
+- *     "published" = "status",
+- *   },
+- *   links = {
+- *     "collection" = "/admin/content/llms-txt/sections",
+- *     "add-form" = "/admin/content/llms-txt/add-section",
+- *     "canonical" = "/admin/content/llms-txt/sections/{llms_txt_section}",
+- *     "edit-form" = "/admin/content/llms-txt/sections/{llms_txt_section}/edit",
+- *     "delete-form" = "/admin/content/llms-txt/sections/{llms_txt_section}/delete",
+- *     "delete-multiple-form" = "/admin/content/llms-txt/sections/delete-multiple",
+- *   },
+- * )
+- *
+  * @internal This class is not part of the module's public programming API.
+  */
++#[ContentEntityType(
++  id: 'llms_txt_section',
++  label: new TranslatableMarkup('llms.txt section'),
++  label_collection: new TranslatableMarkup('llms.txt sections'),
++  label_singular: new TranslatableMarkup('llms.txt section'),
++  label_plural: new TranslatableMarkup('llms.txt sections'),
++  label_count: [
++    'singular' => '@count llms.txt section',
++    'plural' => '@count llms.txt sections',
++  ],
++  handlers: [
++    'list_builder' => 'Drupal\llms_txt\Form\LlmsTxtSectionOverviewForm',
++    'access' => 'Drupal\llms_txt\Entity\LlmsTxtSectionAccessHandler',
++    'views_data' => 'Drupal\views\EntityViewsData',
++    'form' => [
++      'add' => 'Drupal\llms_txt\Form\LlmsTxtSectionForm',
++      'edit' => 'Drupal\llms_txt\Form\LlmsTxtSectionForm',
++      'delete' => 'Drupal\Core\Entity\ContentEntityDeleteForm',
++      'delete-multiple-confirm' => 'Drupal\Core\Entity\Form\DeleteMultipleForm',
++    ],
++    'route_provider' => [
++      'html' => 'Drupal\Core\Entity\Routing\AdminHtmlRouteProvider',
++    ],
++  ],
++  base_table: 'llms_txt_section',
++  admin_permission: 'administer llms.txt configuration',
++  collection_permission: 'administer llms.txt sections',
++  entity_keys: [
++    'id' => 'id',
++    'label' => 'title',
++    'uuid' => 'uuid',
++    'weight' => 'weight',
++    'published' => 'status',
++  ],
++  links: [
++    'collection' => '/admin/content/llms-txt/sections',
++    'add-form' => '/admin/content/llms-txt/add-section',
++    'canonical' => '/admin/content/llms-txt/sections/{llms_txt_section}',
++    'edit-form' => '/admin/content/llms-txt/sections/{llms_txt_section}/edit',
++    'delete-form' => '/admin/content/llms-txt/sections/{llms_txt_section}/delete',
++    'delete-multiple-form' => '/admin/content/llms-txt/sections/delete-multiple',
++  ],
++)]
+ final class LlmsTxtSection extends ContentEntityBase implements LlmsTxtSectionInterface, EntityPublishedInterface {
+ 
+   use EntityPublishedTrait;
+diff --git a/src/Form/LlmsTxtSectionForm.php b/src/Form/LlmsTxtSectionForm.php
+index 1ea167b..f1ed975 100644
+--- a/src/Form/LlmsTxtSectionForm.php
++++ b/src/Form/LlmsTxtSectionForm.php
+@@ -57,6 +57,7 @@ public function save(array $form, FormStateInterface $form_state): int {
+         break;
+ 
+       default:
++        // phpcs:ignore SlevomatCodingStandard.Namespaces.ReferenceUsedNamesOnly.ReferenceViaFullyQualifiedName
+         throw new \LogicException('Could not save the entity.');
+     }
+ 
+diff --git a/src/Hook/LlmsTxtHooks.php b/src/Hook/LlmsTxtHooks.php
+new file mode 100644
+index 0000000..ef5910f
+--- /dev/null
++++ b/src/Hook/LlmsTxtHooks.php
+@@ -0,0 +1,255 @@
++<?php
++
++declare(strict_types = 1);
++
++/**
++ * Copyright (C) 2025 PRONOVIX GROUP.
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License
++ * as published by the Free Software Foundation; either version 2
++ * of the License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301,
++ * USA.
++ */
++
++namespace Drupal\llms_txt\Hook;
++
++use Drupal\Core\Cache\CacheableMetadata;
++use Drupal\Core\Entity\EntityFieldManagerInterface;
++use Drupal\Core\Entity\EntityTypeManagerInterface;
++use Drupal\Core\Extension\ModuleHandlerInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\Menu\MenuLinkTreeInterface;
++use Drupal\Core\Menu\MenuTreeParameters;
++use Drupal\Core\Render\BubbleableMetadata;
++use Drupal\Core\Render\RendererInterface;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\markdownify\MarkdownifyHtmlConverterInterface;
++use Drupal\system\Entity\Menu;
++use Drupal\views\Views;
++
++/**
++ * Hook implementations for llms_txt.
++ *
++ * @internal This class is not part of the module's public programming API.
++ */
++final class LlmsTxtHooks {
++
++  use StringTranslationTrait;
++
++  /**
++   * Constructs a new LlmsTxtHooks object.
++   */
++  public function __construct(
++    protected readonly ModuleHandlerInterface $moduleHandler,
++    protected readonly EntityTypeManagerInterface $entityTypeManager,
++    protected readonly EntityFieldManagerInterface $entityFieldManager,
++    protected readonly MenuLinkTreeInterface $menuTree,
++    protected readonly RendererInterface $renderer,
++    protected readonly ?object $htmlConverter = NULL,
++  ) {
++    if ($this->htmlConverter !== NULL) {
++      assert($this->htmlConverter instanceof MarkdownifyHtmlConverterInterface);
++    }
++  }
++
++  /**
++   * Implements hook_token_info().
++   */
++  #[Hook('token_info')]
++  public function tokenInfo(): array {
++    $info = [
++      'types' => [],
++      'tokens' => [],
++    ];
++    $info['types']['llms_txt_markdown_menu'] = [
++      'name' => $this->t('llms.txt: Markdown menu'),
++      'description' => $this->t('Tokens that render menu items as Markdown-formatted lists for inclusion in llms.txt files.'),
++    ];
++    if ($this->moduleHandler->moduleExists('markdownify_views')) {
++      $info['types']['llms_txt_views'] = [
++        'name' => $this->t('llms.txt: Views'),
++        'description' => $this->t('Tokens that render Views output as Markdown content for llms.txt files. Views must be tagged with "llms_txt_section" and configured to produce Markdown-compatible output (e.g., urls should use absolute URLs suffixed with .md for markdown versions). Contextual arguments are not supported.'),
++      ];
++      /** @var \Drupal\views\ViewEntityInterface[] $views */
++      $views = $this->entityTypeManager
++        ->getStorage('view')
++        ->loadByProperties(['tag' => 'llms_txt_section']);
++      foreach ($views as $view) {
++        /** @var array<string, mixed>[] $displays */
++        $displays = $view->get('display');
++        foreach ($displays as $display) {
++          /** @var string $display_id */
++          $display_id = $display['id'];
++          /** @var string $display_title */
++          $display_title = $display['display_title'];
++          $info['tokens']['llms_txt_views'][$view->id() . ':' . $display_id] = [
++            'name' => sprintf('%s (%s)', (string) $view->label(), $display_title),
++            'description' => $this->t('Renders the "@display" display of the "@view" view as Markdown content.', [
++              '@display' => $display_title,
++              '@view' => (string) $view->label(),
++            ]),
++          ];
++        }
++      }
++    }
++
++    /** @var \Drupal\system\MenuInterface[] $menus */
++    $menus = $this->entityTypeManager->getStorage('menu')->loadMultiple();
++    foreach ($menus as $menu) {
++      $menu_id = (string) $menu->id();
++      $info['tokens']['llms_txt_markdown_menu'][$menu_id] = [
++        'name' => $menu->label(),
++        'description' => $menu->getDescription() ?: $this->t('Renders the "@menu" menu as a Markdown-formatted list.', [
++          '@menu' => (string) $menu->label(),
++        ]),
++      ];
++    }
++
++    return $info;
++  }
++
++  /**
++   * Checks whether any CT has the llms.txt section field attached.
++   */
++  public function contentSectionFieldExists(): bool {
++    $field_map = $this->entityFieldManager->getFieldMap();
++    foreach ($field_map as $entity_type_fields) {
++      if (is_array($entity_type_fields) && array_key_exists('field_llms_txt_content_section', $entity_type_fields)) {
++        return TRUE;
++      }
++    }
++    return FALSE;
++  }
++
++  /**
++   * Helper function to recursively traverse menu tree in depth-first order.
++   *
++   * @param \Drupal\Core\Menu\MenuLinkTreeElement[] $tree
++   *   The menu tree to traverse.
++   * @param string[] $lines
++   *   Array to collect formatted lines (passed by reference).
++   * @param \Drupal\Core\Render\BubbleableMetadata $bubbleable_metadata
++   *   Bubbleable metadata to collect cache info.
++   * @param int $depth
++   *   Current depth level (1-based).
++   */
++  public function traverseMenuTree(array $tree, array &$lines, BubbleableMetadata $bubbleable_metadata, int $depth = 1): void {
++    assert($depth >= 1);
++    foreach ($tree as $item) {
++      // Check access.
++      if ($item->access === NULL) {
++        continue;
++      }
++
++      $bubbleable_metadata->addCacheableDependency($item->access);
++      if (!$item->access->isAllowed()) {
++        continue;
++      }
++
++      $bubbleable_metadata->addCacheableDependency($item->link);
++
++      // Format the current item.
++      $prefix = str_repeat('  ', $depth - 1);
++      $title = $item->link->getTitle();
++      $url_object = $item->link->getUrlObject();
++      $details = (string) $item->link->getDescription();
++
++      // Render <nolink> menu items as plain text.
++      if ($url_object->isRouted() && $url_object->getRouteName() === '<nolink>') {
++        $line = sprintf('%s- %s', $prefix, $title);
++      }
++      else {
++        $url = $url_object->setAbsolute()->toString();
++        $line = sprintf('%s- [%s](%s)', $prefix, $title, $url);
++      }
++
++      if ($details !== '') {
++        $line .= ': ' . $details;
++      }
++      $lines[] = $line;
++
++      // Recursively process children immediately after parent (depth-first).
++      if ($item->hasChildren && !empty($item->subtree)) {
++        $this->traverseMenuTree($item->subtree, $lines, $bubbleable_metadata, $depth + 1);
++      }
++    }
++  }
++
++  /**
++   * Implements hook_tokens().
++   */
++  #[Hook('tokens')]
++  public function tokens(string $type, array $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array {
++    $replacements = [];
++
++    if ($type === 'llms_txt_markdown_menu') {
++      $manipulators = [
++        ['callable' => 'menu.default_tree_manipulators:checkAccess'],
++        ['callable' => 'menu.default_tree_manipulators:generateIndexAndSort'],
++      ];
++
++      $parameters = new MenuTreeParameters();
++      // Make this configurable if necessary.
++      $parameters->setMaxDepth(3);
++      $parameters->onlyEnabledLinks();
++
++      /** @var \Drupal\system\MenuInterface[] $menus */
++      $menus = Menu::loadMultiple(array_keys($tokens));
++      foreach ($menus as $menu_name => $menu) {
++        $menu_key = (string) $menu_name;
++        $bubbleable_metadata->addCacheableDependency($menu);
++        $tree = $this->menuTree->load($menu_key, $parameters);
++        $tree = $this->menuTree->transform($tree, $manipulators);
++
++        /** @var string[] $lines */
++        $lines = [];
++        // Recursive depth-first traversal to maintain parent-child adjacency.
++        $this->traverseMenuTree($tree, $lines, $bubbleable_metadata);
++
++        if (isset($tokens[$menu_key])) {
++          /** @var string $token_string */
++          $token_string = $tokens[$menu_key];
++          $replacements[$token_string] = implode(PHP_EOL, $lines);
++        }
++      }
++    }
++    elseif ($type === 'llms_txt_views' && $this->moduleHandler->moduleExists('markdownify_views')) {
++      if (!$this->contentSectionFieldExists()) {
++        return $replacements;
++      }
++      foreach ($tokens as $name => $original) {
++        [$view_id, $display_id] = explode(':', (string) $name, 2);
++        if (!empty($view_id) && !empty($display_id)) {
++          $view = Views::getView($view_id);
++          if ($view !== NULL && $view->access($display_id)) {
++            $build = [
++              '#type' => 'view',
++              '#name' => $view_id,
++              '#display_id' => $display_id,
++            ];
++            /** @var \Drupal\Component\Render\MarkupInterface|string $html */
++            $html = $this->renderer->renderInIsolation($build);
++            $bubbleable_metadata->addCacheableDependency(CacheableMetadata::createFromRenderArray($build));
++            if ($this->htmlConverter instanceof MarkdownifyHtmlConverterInterface) {
++              $markdown = $this->htmlConverter->convert((string) $html, $bubbleable_metadata);
++              $replacements[(string) $original] = $markdown;
++            }
++          }
++        }
++      }
++    }
++
++    return $replacements;
++  }
++
++}
+diff --git a/src/HttpKernel/LlmsTxtOnlyOnDefaultPathProcessor.php b/src/HttpKernel/LlmsTxtOnlyOnDefaultPathProcessor.php
+index c56774f..e6af5d6 100644
+--- a/src/HttpKernel/LlmsTxtOnlyOnDefaultPathProcessor.php
++++ b/src/HttpKernel/LlmsTxtOnlyOnDefaultPathProcessor.php
+@@ -71,9 +71,7 @@ public function processOutbound($path, &$options = [], ?Request $request = NULL,
+       unset($options['language']);
+       $options['prefix'] = '';
+       if ($bubbleable_metadata) {
+-        $bubbleable_metadata->setCacheContexts(array_filter($bubbleable_metadata->getCacheContexts(), static function (string $cache_context): bool {
+-          return $cache_context !== 'languages:language_url';
+-        }));
++        $bubbleable_metadata->setCacheContexts(array_filter($bubbleable_metadata->getCacheContexts(), static fn(string $cache_context): bool => $cache_context !== 'languages:language_url'));
+       }
+       return $path;
+     }
+diff --git a/src/Plugin/Menu/LlmsTxtMenuLink.php b/src/Plugin/Menu/LlmsTxtMenuLink.php
+index 12bda19..4ce1c2e 100644
+--- a/src/Plugin/Menu/LlmsTxtMenuLink.php
++++ b/src/Plugin/Menu/LlmsTxtMenuLink.php
+@@ -37,16 +37,6 @@
+  */
+ final class LlmsTxtMenuLink extends MenuLinkDefault implements ContainerFactoryPluginInterface {
+ 
+-  /**
+-   * The access manager service.
+-   */
+-  protected AccessManagerInterface $accessManager;
+-
+-  /**
+-   * The current user.
+-   */
+-  protected AccountInterface $currentUser;
+-
+   /**
+    * Constructs a new LlmsTxtMenuLink object.
+    *
+@@ -58,15 +48,13 @@ final class LlmsTxtMenuLink extends MenuLinkDefault implements ContainerFactoryP
+    *   The plugin implementation definition.
+    * @param \Drupal\Core\Menu\StaticMenuLinkOverridesInterface $static_override
+    *   The static override storage.
+-   * @param \Drupal\Core\Access\AccessManagerInterface $access_manager
++   * @param \Drupal\Core\Access\AccessManagerInterface $accessManager
+    *   The access manager service.
+-   * @param \Drupal\Core\Session\AccountInterface $current_user
++   * @param \Drupal\Core\Session\AccountInterface $currentUser
+    *   The current user.
+    */
+-  public function __construct(array $configuration, string $plugin_id, mixed $plugin_definition, StaticMenuLinkOverridesInterface $static_override, AccessManagerInterface $access_manager, AccountInterface $current_user) {
++  public function __construct(array $configuration, string $plugin_id, mixed $plugin_definition, StaticMenuLinkOverridesInterface $static_override, protected AccessManagerInterface $accessManager, protected AccountInterface $currentUser) {
+     parent::__construct($configuration, $plugin_id, $plugin_definition, $static_override);
+-    $this->accessManager = $access_manager;
+-    $this->currentUser = $current_user;
+   }
+ 
+   /**
+diff --git a/src/Plugin/Menu/LocalTask/LlmsTxtLocalTask.php b/src/Plugin/Menu/LocalTask/LlmsTxtLocalTask.php
+index 765b7e8..40586b6 100644
+--- a/src/Plugin/Menu/LocalTask/LlmsTxtLocalTask.php
++++ b/src/Plugin/Menu/LocalTask/LlmsTxtLocalTask.php
+@@ -36,16 +36,6 @@
+  */
+ final class LlmsTxtLocalTask extends LocalTaskDefault implements ContainerFactoryPluginInterface {
+ 
+-  /**
+-   * The access manager service.
+-   */
+-  protected AccessManagerInterface $accessManager;
+-
+-  /**
+-   * The current user.
+-   */
+-  protected AccountInterface $currentUser;
+-
+   /**
+    * Constructs a new LlmsTxtLocalTask object.
+    *
+@@ -55,15 +45,13 @@ final class LlmsTxtLocalTask extends LocalTaskDefault implements ContainerFactor
+    *   The plugin ID for the plugin instance.
+    * @param mixed $plugin_definition
+    *   The plugin implementation definition.
+-   * @param \Drupal\Core\Access\AccessManagerInterface $access_manager
++   * @param \Drupal\Core\Access\AccessManagerInterface $accessManager
+    *   The access manager service.
+-   * @param \Drupal\Core\Session\AccountInterface $current_user
++   * @param \Drupal\Core\Session\AccountInterface $currentUser
+    *   The current user.
+    */
+-  public function __construct(array $configuration, string $plugin_id, mixed $plugin_definition, AccessManagerInterface $access_manager, AccountInterface $current_user) {
++  public function __construct(array $configuration, string $plugin_id, mixed $plugin_definition, protected AccessManagerInterface $accessManager, protected AccountInterface $currentUser) {
+     parent::__construct($configuration, $plugin_id, $plugin_definition);
+-    $this->accessManager = $access_manager;
+-    $this->currentUser = $current_user;
+   }
+ 
+   /**
