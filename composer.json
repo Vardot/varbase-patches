@@ -69,7 +69,7 @@
                 "Issue #3136514: IEF complex widget: Re-ordering / weight sometimes not updated": "https://www.drupal.org/files/issues/2025-01-04/inline_entity_form--2025-01-04--mr-126.patch"
             },
             "drupal/editoria11y": {
-                "Issue #3625548: TypeError in the dialog:aftercreate listener when the checker panel is not on the page (setting 'zIndex')": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/editoria11y--2026-12-23--3625548--mr-118.patch"
+                "Issue #3625548: TypeError in the dialog:aftercreate listener when the checker panel is not on the page (setting 'zIndex')": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/editoria11y--2026-12-23--3625548--mr-118-panel-style.patch"
             },
             "drupal/entity_clone": {
                 "Issue #3388460: Fatal error on cloning a menu link (D10 site)": "https://www.drupal.org/files/issues/2023-10-17/3388460-7.patch"
