@@ -35,6 +35,7 @@
         "drupal/altcha": "~1.2",
         "drupal/anchor_link": "~3",
         "drupal/automatic_updates": "^4.1",
+        "drupal/autosave_form": "~1.12",
         "drupal/better_exposed_filters": "~8.0",
         "drupal/block_class": "~4",
         "drupal/canvas": "~1.8",
