@@ -66,6 +66,7 @@
         "drupal/imagemagick": "~5.0",
         "drupal/inline_entity_form": "~3",
         "drupal/layout_builder_perms": "~2",
+        "drupal/metatag": "~2.2",
         "drupal/node_edit_protection": "~1.0",
         "drupal/openapi": "~2",
         "drupal/openapi_ui": "~1",
