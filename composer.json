@@ -213,7 +213,7 @@
                 "Issue #3607572: Drupal 12 compatibility": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/yoast_seo--2026-12-23--3607572--mr-52.patch"
             },
             "drupal/responsive_preview": {
-                "Issue #3649029: Drupal 12: \\\"Backbone is not defined\\\", core/internal.backbone was removed from core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/responsive_preview--2026-12-23--3649029--mr-47.patch"
+                "Issue #3649029: Drupal 12: \\\"Backbone is not defined\\\", core/internal.backbone was removed from core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/responsive_preview--2026-12-23--3649029--mr-47-hook-class.patch"
             },
             "drupal/config_ignore": {
                 "Issue #3596533: Automated Drupal 12 compatibility fixes for config_ignore 3.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/config_ignore--2026-12-23--3596533--mr-62.patch"
