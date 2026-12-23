@@ -1,0 +1,91 @@
+diff --git a/content_planner.info.yml b/content_planner.info.yml
+index 36a18a904b763527b4a08e0b08a817de87760657..4d3f90c880e54138c40c537a11ea0513a047b214 100644
+--- a/content_planner.info.yml
++++ b/content_planner.info.yml
+@@ -1,7 +1,7 @@
+ name: 'Content Planner'
+ type: module
+ description: 'Plan your content using a Dashboard, the Content Calendar and Content Kanban.'
+-core_version_requirement: ^9 || ^10 || ^11
++core_version_requirement: ^9 || ^10 || ^11 || ^12
+ package: 'Content Planner'
+ dependencies:
+   - drupal:image
+diff --git a/src/Attribute/DashboardBlock.php b/src/Attribute/DashboardBlock.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6163695b2768d7d93974ed3c5d20c961ba9285e
+--- /dev/null
++++ b/src/Attribute/DashboardBlock.php
+@@ -0,0 +1,33 @@
++<?php
++
++namespace Drupal\content_planner\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a DashboardBlock attribute for plugin discovery.
++ *
++ * @see \Drupal\content_planner\DashboardBlockPluginManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class DashboardBlock extends Plugin {
++
++  /**
++   * Constructs a DashboardBlock attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $name
++   *   The name of the dashboard block.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly ?TranslatableMarkup $name = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/DashboardBlockPluginManager.php b/src/DashboardBlockPluginManager.php
+index 1a9cbbe34be00f0eeefa285d4b810fff6690678d..d591b8135dfb3eb3317cf82b213124b5f6daf115 100644
+--- a/src/DashboardBlockPluginManager.php
++++ b/src/DashboardBlockPluginManager.php
+@@ -28,13 +28,27 @@ class DashboardBlockPluginManager extends DefaultPluginManager {
+     ModuleHandlerInterface $module_handler
+   ) {
+ 
+-    parent::__construct(
+-      'Plugin/DashboardBlock',
+-      $namespaces,
+-      $module_handler,
+-      'Drupal\content_planner\DashboardBlockInterface',
+-      'Drupal\content_planner\Annotation\DashboardBlock'
+-    );
++    // Drupal 12 needs an attribute class next to the annotation class.
++    // Attribute discovery is in core from Drupal 10.2.
++    if (class_exists('Drupal\Component\Plugin\Attribute\Plugin')) {
++      parent::__construct(
++        'Plugin/DashboardBlock',
++        $namespaces,
++        $module_handler,
++        'Drupal\content_planner\DashboardBlockInterface',
++        'Drupal\content_planner\Attribute\DashboardBlock',
++        'Drupal\content_planner\Annotation\DashboardBlock'
++      );
++    }
++    else {
++      parent::__construct(
++        'Plugin/DashboardBlock',
++        $namespaces,
++        $module_handler,
++        'Drupal\content_planner\DashboardBlockInterface',
++        'Drupal\content_planner\Annotation\DashboardBlock'
++      );
++    }
+ 
+     $this->alterInfo('dashboard_block_info');
+     $this->setCacheBackend($cache_backend, 'dashboard_blocks');
