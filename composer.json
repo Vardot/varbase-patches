@@ -119,7 +119,8 @@
             },
             "drupal/views_bulk_operations": {
                 "Issue #3624972: Convert unsupported service lazy loading": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-20--3624972--mr-187.patch",
-                "Issue #3645191: Drupal 12 compatibility fixes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-20--3645191--mr-188.patch"
+                "Issue #3645191: Drupal 12 compatibility fixes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-20--3645191--mr-188.patch",
+                "Issue #3645191: Drupal 12 compatibility fixes (Choice constraint named options of the config schema)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-23--3645191--mr-188-choice-constraint.patch"
             },
             "drupal/webp": {
                 "fix: #3561953 PHP 8.4 implicit nullable & constructor parameter order issues in WebP FileDownloadController": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webp--2026-04-15--3561953--mr-54.patch"
