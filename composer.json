@@ -236,9 +236,6 @@
             },
             "drupal/eca_vbo": {
                 "Issue #3648987: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_vbo--2026-12-23--3648987--execute-signature.patch"
-            },
-            "drupal/admin_audit_trail": {
-                "Issue #3639148: Drupal 12: $account->original is removed, user update logging fails with getDisplayName() on null": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/admin_audit_trail--2026-12-23--3639148--mr-61.patch"
             }
         }
     }
