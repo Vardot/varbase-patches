@@ -1,0 +1,88 @@
+diff --git a/responsive_preview.module b/responsive_preview.module
+index 3e67e2d5a950ef82af265fb257d85c54f5c67ad7..0973b2500daf52d6868962f819f4577ba05cddb4 100644
+--- a/responsive_preview.module
++++ b/responsive_preview.module
+@@ -7,8 +7,10 @@
+ 
+ use Drupal\Component\Utility\DeprecationHelper;
+ use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\Hook\Attribute\LegacyHook;
+ use Drupal\Core\Routing\RouteMatchInterface;
+ use Drupal\Core\Theme\ThemeCommonElements;
++use Drupal\responsive_preview\Hook\ResponsivePreviewHooks;
+ 
+ /**
+  * Implements hook_help().
+@@ -25,6 +27,14 @@ function responsive_preview_help($route_name, RouteMatchInterface $route_match)
+   }
+ }
+ 
++/**
++ * Implements hook_library_info_alter().
++ */
++#[LegacyHook]
++function responsive_preview_library_info_alter(array &$libraries, $extension) {
++  \Drupal::service(ResponsivePreviewHooks::class)->libraryInfoAlter($libraries, $extension);
++}
++
+ /**
+  * Implements hook_toolbar().
+  */
+diff --git a/responsive_preview.services.yml b/responsive_preview.services.yml
+index 412e645282e0729f407a9388fe0631515b5cfddf..9cfff202495b325edbb3c4d8111e4dffd0912c38 100644
+--- a/responsive_preview.services.yml
++++ b/responsive_preview.services.yml
+@@ -12,3 +12,6 @@ services:
+       - '@entity_type.manager'
+       - '@current_user'
+       - '@request_stack'
++  Drupal\responsive_preview\Hook\ResponsivePreviewHooks:
++    class: Drupal\responsive_preview\Hook\ResponsivePreviewHooks
++    autowire: true
+diff --git a/src/Hook/ResponsivePreviewHooks.php b/src/Hook/ResponsivePreviewHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..c57d9266592e042fcf84f44593129ca5fa889675
+--- /dev/null
++++ b/src/Hook/ResponsivePreviewHooks.php
+@@ -0,0 +1,41 @@
++<?php
++
++namespace Drupal\responsive_preview\Hook;
++
++use Drupal\Core\Asset\LibraryDiscoveryInterface;
++use Drupal\Core\Extension\ModuleHandlerInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++
++/**
++ * Hook implementations for the Responsive Preview module.
++ */
++class ResponsivePreviewHooks {
++
++  public function __construct(
++    protected readonly LibraryDiscoveryInterface $libraryDiscovery,
++    protected readonly ModuleHandlerInterface $moduleHandler,
++  ) {}
++
++  /**
++   * Implements hook_library_info_alter().
++   */
++  #[Hook('library_info_alter')]
++  public function libraryInfoAlter(array &$libraries, string $extension): void {
++    if ($extension !== 'responsive_preview' || !isset($libraries['drupal.responsive-preview']['dependencies'])) {
++      return;
++    }
++    // Drupal 12 removed core/internal.backbone. The Toolbar module, contrib
++    // from Drupal 12, ships Backbone as toolbar/toolbar.backbone.
++    if ($this->libraryDiscovery->getLibraryByName('core', 'internal.backbone')) {
++      return;
++    }
++    if ($this->moduleHandler->moduleExists('toolbar') && $this->libraryDiscovery->getLibraryByName('toolbar', 'toolbar.backbone')) {
++      $dependencies = &$libraries['drupal.responsive-preview']['dependencies'];
++      $key = array_search('core/internal.backbone', $dependencies, TRUE);
++      if ($key !== FALSE) {
++        $dependencies[$key] = 'toolbar/toolbar.backbone';
++      }
++    }
++  }
++
++}
