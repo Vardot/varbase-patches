@@ -41,9 +41,6 @@
             "drupal/ai_context": {
                 "Issue #3586269: Add Drupal 12 support, and test CCC on Drupal 10, 11 and 12 in CI": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_context--2026-12-23--3586269--mr-423-execute-signature.patch"
             },
-            "drupal/admin_audit_trail": {
-                "Issue #3639148: Drupal 12: $account->original is removed, user update logging fails with getDisplayName() on null": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/admin_audit_trail--2026-12-23--3639148--mr-61.patch"
-            },
             "drupal/ai_search": {
                 "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (execute() signature for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-23--3584084--commit-8e0b31fb-execute-signature.patch"
             },
