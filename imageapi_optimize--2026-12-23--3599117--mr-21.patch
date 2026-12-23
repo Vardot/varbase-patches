@@ -1,0 +1,205 @@
+diff --git a/imageapi_optimize.info.yml b/imageapi_optimize.info.yml
+index 4bff801..bf0705b 100644
+--- a/imageapi_optimize.info.yml
++++ b/imageapi_optimize.info.yml
+@@ -2,5 +2,5 @@ name: Image Optimize (or ImageAPI Optimize)
+ type: module
+ package: Image Optimize
+ description: 'Define pipelines for image optimization and provide integration with core image styles.'
+-core_version_requirement: ^9 || ^10 || ^11
++core_version_requirement: ^10.3 || ^11 || ^12
+ configure: entity.imageapi_optimize_pipeline.collection
+diff --git a/src/Attribute/ImageAPIOptimizeProcessor.php b/src/Attribute/ImageAPIOptimizeProcessor.php
+new file mode 100644
+index 0000000..c90b316
+--- /dev/null
++++ b/src/Attribute/ImageAPIOptimizeProcessor.php
+@@ -0,0 +1,43 @@
++<?php
++
++namespace Drupal\imageapi_optimize\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines an image optimize processor attribute object.
++ *
++ * Plugin Namespace: Plugin\ImageAPIOptimizeProcessor.
++ *
++ * @see hook_imageapi_optimize_processor_info_alter()
++ * @see \Drupal\imageapi_optimize\ConfigurableImageAPIOptimizeProcessorInterface
++ * @see \Drupal\imageapi_optimize\ConfigurableImageAPIOptimizeProcessorBase
++ * @see \Drupal\imageapi_optimize\ImageAPIOptimizePipelineInterface
++ * @see \Drupal\imageapi_optimize\ImageAPIOptimizeProcessorBase
++ * @see \Drupal\imageapi_optimize\ImageAPIOptimizeProcessorManager
++ * @see plugin_api
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class ImageAPIOptimizeProcessor extends Plugin {
++
++  /**
++   * Constructs an ImageAPIOptimizeProcessor attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable name of the image optimize processor.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) A brief description of the image optimize processor.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/ImageAPIOptimizePipelineListBuilder.php b/src/ImageAPIOptimizePipelineListBuilder.php
+index c5f8faa..827c378 100644
+--- a/src/ImageAPIOptimizePipelineListBuilder.php
++++ b/src/ImageAPIOptimizePipelineListBuilder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\imageapi_optimize;
+ 
++use Drupal\Core\Cache\CacheableMetadata;
+ use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
+ use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
+ use Drupal\Core\Entity\EntityInterface;
+@@ -68,14 +69,15 @@ class ImageAPIOptimizePipelineListBuilder extends ConfigEntityListBuilder {
+   /**
+    * {@inheritdoc}
+    */
+-  public function getDefaultOperations(EntityInterface $entity) {
++  public function getDefaultOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL) {
++    $cacheability ??= new CacheableMetadata();
+     $flush = [
+       'title' => $this->t('Flush'),
+       'weight' => 200,
+       'url' => $entity->toUrl('flush-form'),
+     ];
+ 
+-    $operations = parent::getDefaultOperations($entity) + [
++    $operations = parent::getDefaultOperations($entity, $cacheability) + [
+         'flush' => $flush,
+       ];
+ 
+diff --git a/src/ImageAPIOptimizeProcessorManager.php b/src/ImageAPIOptimizeProcessorManager.php
+index 3fa08b4..dec45ea 100644
+--- a/src/ImageAPIOptimizeProcessorManager.php
++++ b/src/ImageAPIOptimizeProcessorManager.php
+@@ -5,12 +5,14 @@ namespace Drupal\imageapi_optimize;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\imageapi_optimize\Attribute\ImageAPIOptimizeProcessor;
+ use Drupal\imageapi_optimize\Exception\PluginNotFoundException;
+ 
+ /**
+  * Manages image optimize processor plugins.
+  *
+  * @see hook_imageapi_optimize_processor_info_alter()
++ * @see \Drupal\imageapi_optimize\Attribute\ImageAPIOptimizeProcessor
+  * @see \Drupal\imageapi_optimize\Annotation\ImageAPIOptimizeProcessor
+  * @see \Drupal\imageapi_optimize\ConfigurableImageAPIOptimizeProcessorInterface
+  * @see \Drupal\imageapi_optimize\ConfigurableImageAPIOptimizeProcessorBase
+@@ -32,7 +34,7 @@ class ImageAPIOptimizeProcessorManager extends DefaultPluginManager {
+    *   The module handler.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/ImageAPIOptimizeProcessor', $namespaces, $module_handler, 'Drupal\imageapi_optimize\ImageAPIOptimizeProcessorInterface', 'Drupal\imageapi_optimize\Annotation\ImageAPIOptimizeProcessor');
++    parent::__construct('Plugin/ImageAPIOptimizeProcessor', $namespaces, $module_handler, 'Drupal\imageapi_optimize\ImageAPIOptimizeProcessorInterface', ImageAPIOptimizeProcessor::class, 'Drupal\imageapi_optimize\Annotation\ImageAPIOptimizeProcessor');
+ 
+     $this->alterInfo('imageapi_optimize_processor_info');
+     $this->setCacheBackend($cache_backend, 'imageapi_optimize_processor_plugins');
+diff --git a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorAppendCharacters.php b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorAppendCharacters.php
+index 0c4575e..e18bd7f 100644
+--- a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorAppendCharacters.php
++++ b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorAppendCharacters.php
+@@ -2,17 +2,18 @@
+ 
+ namespace Drupal\imageapi_optimize_module_test\Plugin\ImageAPIOptimizeProcessor;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\imageapi_optimize\Attribute\ImageAPIOptimizeProcessor;
+ use Drupal\imageapi_optimize\ImageAPIOptimizeProcessorBase;
+ 
+ /**
+  * Optimizes an image by making it 10 characters longer.
+- *
+- * @ImageAPIOptimizeProcessor(
+- *   id = "imageapi_optimize_module_test_appendcharacters",
+- *   label = @Translation("Testing processor - append 10 chars"),
+- *   description = @Translation("Optimizes an image by making it 10 characters longer.")
+- * )
+  */
++#[ImageAPIOptimizeProcessor(
++  id: "imageapi_optimize_module_test_appendcharacters",
++  label: new TranslatableMarkup("Testing processor - append 10 chars"),
++  description: new TranslatableMarkup("Optimizes an image by making it 10 characters longer."),
++)]
+ final class TestProcessorAppendCharacters extends ImageAPIOptimizeProcessorBase {
+ 
+   /**
+diff --git a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorBlackPNG.php b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorBlackPNG.php
+index e48dce0..bf8af30 100644
+--- a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorBlackPNG.php
++++ b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorBlackPNG.php
+@@ -2,17 +2,18 @@
+ 
+ namespace Drupal\imageapi_optimize_module_test\Plugin\ImageAPIOptimizeProcessor;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\imageapi_optimize\Attribute\ImageAPIOptimizeProcessor;
+ use Drupal\imageapi_optimize\ImageAPIOptimizeProcessorBase;
+ 
+ /**
+  * Optimizes an image by making it a 1x1 pixel black PNG.
+- *
+- * @ImageAPIOptimizeProcessor(
+- *   id = "imageapi_optimize_module_test_blackpng",
+- *   label = @Translation("Testing processor - black PNG"),
+- *   description = @Translation("Optimizes an image by making it a 1x1 pixel black PNG.")
+- * )
+  */
++#[ImageAPIOptimizeProcessor(
++  id: "imageapi_optimize_module_test_blackpng",
++  label: new TranslatableMarkup("Testing processor - black PNG"),
++  description: new TranslatableMarkup("Optimizes an image by making it a 1x1 pixel black PNG."),
++)]
+ final class TestProcessorBlackPNG extends ImageAPIOptimizeProcessorBase {
+ 
+   /**
+diff --git a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorFailedGreenPNG.php b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorFailedGreenPNG.php
+index db955d1..a86a405 100644
+--- a/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorFailedGreenPNG.php
++++ b/tests/module/imageapi_optimize_module_test/src/Plugin/ImageAPIOptimizeProcessor/TestProcessorFailedGreenPNG.php
+@@ -2,17 +2,18 @@
+ 
+ namespace Drupal\imageapi_optimize_module_test\Plugin\ImageAPIOptimizeProcessor;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\imageapi_optimize\Attribute\ImageAPIOptimizeProcessor;
+ use Drupal\imageapi_optimize\ImageAPIOptimizeProcessorBase;
+ 
+ /**
+  * Optimizes an image by making it a 1x1 pixel green PNG, but then failing.
+- *
+- * @ImageAPIOptimizeProcessor(
+- *   id = "imageapi_optimize_module_test_failedgreenpng",
+- *   label = @Translation("Testing processor - green PNG fail"),
+- *   description = @Translation("Optimizes an image by making it a 1x1 pixel green PNG, but then failing.")
+- * )
+  */
++#[ImageAPIOptimizeProcessor(
++  id: "imageapi_optimize_module_test_failedgreenpng",
++  label: new TranslatableMarkup("Testing processor - green PNG fail"),
++  description: new TranslatableMarkup("Optimizes an image by making it a 1x1 pixel green PNG, but then failing."),
++)]
+ final class TestProcessorFailedGreenPNG extends ImageAPIOptimizeProcessorBase {
+ 
+   /**
