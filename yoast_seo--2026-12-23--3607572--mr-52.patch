@@ -1,0 +1,79 @@
+diff --git a/composer.json b/composer.json
+index c88ccbd5d600639e918ff0ce6b7166fe87a36ea5..45cfc8f5ee6f1cbd9dbda74665b2f222f40f6bab 100644
+--- a/composer.json
++++ b/composer.json
+@@ -15,7 +15,7 @@
+         }
+     ],
+     "require": {
+-        "drupal/core": "^8 || ^9 || ^10 || ^11",
++        "drupal/core": "^8 || ^9 || ^10 || ^11 || ^12",
+         "drupal/metatag": "^1.3 || ^2.0",
+         "goalgorilla/rtseo.js": "^2.0"
+     },
+diff --git a/js/yoast_seo.js b/js/yoast_seo.js
+index 78390d2d7dee5a38bbcb06f170de4960a47216e4..21db2d22a02ce5ac80e3c5755048c3765db4fd5b 100644
+--- a/js/yoast_seo.js
++++ b/js/yoast_seo.js
+@@ -25,7 +25,9 @@
+ 
+       // Update the text fields behind the CKEditor when it changes.
+       // TODO: Incorporate this with the update event binder.
+-      if (typeof CKEDITOR !== 'undefined') {
++      // CKEditor 5 in Drupal 12 also defines a CKEDITOR global, but without
++      // the CKEditor 4 API, so check for that API.
++      if (typeof CKEDITOR !== 'undefined' && typeof CKEDITOR.on === 'function') {
+         CKEDITOR.on('instanceReady', function (ev) {
+           // The editor that is now ready.
+           var editor = ev.editor;
+@@ -144,7 +146,7 @@
+     // Set up our event listener for CKEditor instances if any.
+     // We do this in a setTimeout to allow CKEDITOR to load.
+     setTimeout(function () {
+-      if (typeof CKEDITOR !== 'undefined') {
++      if (typeof CKEDITOR !== 'undefined' && typeof CKEDITOR.instances === 'object') {
+         for (var i in CKEDITOR.instances) {
+           CKEDITOR.instances[i].on('blur', self.handleBlur.bind(self));
+         }
+diff --git a/tests/src/Kernel/EntityAnalyserTest.php b/tests/src/Kernel/EntityAnalyserTest.php
+index 833049e7d7d1f95f5679ac3f47c576a04c8a66b2..2eff8e31ef3ee26f4a5f21d7fcc5fcaf655d2899 100644
+--- a/tests/src/Kernel/EntityAnalyserTest.php
++++ b/tests/src/Kernel/EntityAnalyserTest.php
+@@ -7,12 +7,16 @@ use Drupal\node\Entity\Node;
+ use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
+ use Drupal\Tests\node\Traits\NodeCreationTrait;
+ use Drupal\Tests\yoast_seo\Traits\YoastSEOTestTrait;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests the entity analyzer.
+  *
+  * @group yoast_seo
+  */
++#[Group('yoast_seo')]
++#[RunTestsInSeparateProcesses]
+ class EntityAnalyserTest extends KernelTestBase {
+ 
+   use YoastSEOTestTrait;
+@@ -56,7 +60,6 @@ class EntityAnalyserTest extends KernelTestBase {
+     parent::setUp();
+ 
+     // Set up everything needed to be able to use nodes.
+-    $this->installSchema('system', 'sequences');
+     $this->installSchema('node', 'node_access');
+     $this->installEntitySchema('user');
+     $this->installEntitySchema('node');
+diff --git a/yoast_seo.info.yml b/yoast_seo.info.yml
+index b9e42d5e6861212c8d702bca19fa60430a4192f0..c37c1649c437ae813b4608e9a61cf6ba5a1e94ce 100644
+--- a/yoast_seo.info.yml
++++ b/yoast_seo.info.yml
+@@ -3,7 +3,7 @@ description: 'Adds Real-time SEO page analysis and configuration.'
+ package: SEO
+ 
+ type: module
+-core_version_requirement: ^8 || ^9 || ^10 || ^11
++core_version_requirement: ^8 || ^9 || ^10 || ^11 || ^12
+ configure: yoast_seo.settings
+ 
+ dependencies:
