@@ -1,0 +1,15 @@
+diff --git a/modules/tagify_ai_suggestions/config/schema/tagify_ai_suggestions.schema.yml b/modules/tagify_ai_suggestions/config/schema/tagify_ai_suggestions.schema.yml
+--- a/modules/tagify_ai_suggestions/config/schema/tagify_ai_suggestions.schema.yml
++++ b/modules/tagify_ai_suggestions/config/schema/tagify_ai_suggestions.schema.yml
+@@ -22,8 +22,9 @@
+       label: 'Decision match mode'
+       constraints:
+         Choice:
+-          - explicit
+-          - related
++          choices:
++            - explicit
++            - related
+     view_mode:
+       type: string
+       label: 'View mode rendered as the AI context'
