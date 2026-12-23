@@ -1,0 +1,18 @@
+diff --git a/src/Entity/Consumer.php b/src/Entity/Consumer.php
+index 273ffe4fed94116a934504503956b3cee1149842..1ed6ecbfb5ba9a5d692227e1dff4f1d9b08a0bcd 100644
+--- a/src/Entity/Consumer.php
++++ b/src/Entity/Consumer.php
+@@ -72,8 +72,11 @@ class Consumer extends ContentEntityBase implements ConsumerInterface {
+    */
+   public function preSave(EntityStorageInterface $storage) {
+     parent::preSave($storage);
+-    $was_not_default = is_null($this->original)
+-      || !$this->original->get('is_default')->value;
++    // Drupal 11.2 added getOriginal() and deprecated the original property,
++    // which Drupal 12 removes. Drupal 10.3 to 11.1 only have the property.
++    $original = method_exists($this, 'getOriginal') ? $this->getOriginal() : $this->original;
++    $was_not_default = is_null($original)
++      || !$original->get('is_default')->value;
+     if ($this->get('is_default')->value && $was_not_default) {
+       // If we are making this the new default consumer.
+       try {
