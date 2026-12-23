@@ -77,6 +77,9 @@
             "drupal/redirect": {
                 "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },
+            "drupal/eca": {
+                "Issue #3590510: options of the Choice constraint are not a named array": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca--2026-12-23--3590510--commit-d6b81d9b-choice-constraint.patch"
+            },
             "drupal/eca_helper": {
                 "fix: #3608313 Guard null event and catch Throwable in Messenger decorator": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_helper--2026-07-04--3608313--mr-16.patch"
             },
