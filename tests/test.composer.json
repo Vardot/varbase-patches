@@ -32,7 +32,7 @@
         "drupal/ai": "^1.5",
         "drupal/anchor_link": "~3",
         "drupal/block_class": "~4",
-        "drupal/ckeditor5_premium_features": "~1.8",
+        "drupal/ckeditor5_premium_features": "~2.0",
         "drupal/coffee": "~2",
         "drupal/config_ignore": "~3.4",
         "drupal/config_split": "~2",
