@@ -278,6 +278,9 @@
             },
             "drupal/entity_usage": {
                 "Issue #3633572: SiteDomains fails with a TypeError when an entity is saved without a request": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/entity_usage--2026-12-22--3633572--mr-264.patch"
+            },
+            "drupal/ckeditor5_premium_features": {
+                "Issue #3649293: The Content templates plugin replaces CKEditor 5's UI Template class on window.CKEDITOR and breaks other plugins": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ckeditor5_premium_features--2026-12-24--3649293--mr-61.patch"
             }
         }
     }
