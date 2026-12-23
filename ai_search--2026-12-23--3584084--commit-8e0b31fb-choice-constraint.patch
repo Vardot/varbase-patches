@@ -1,0 +1,16 @@
+diff --git a/config/schema/ai_search.index.schema.yml b/config/schema/ai_search.index.schema.yml
+--- a/config/schema/ai_search.index.schema.yml
++++ b/config/schema/ai_search.index.schema.yml
+@@ -35,7 +35,8 @@
+       label: 'How cached search results are shared between users'
+       constraints:
+         Choice:
+-          - none
+-          - per_user
+-          - per_role
+-          - shared
++          choices:
++            - none
++            - per_user
++            - per_role
++            - shared
