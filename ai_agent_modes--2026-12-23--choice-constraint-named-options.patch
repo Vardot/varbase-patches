@@ -1,0 +1,109 @@
+diff --git a/config/schema/ai_agent_modes.schema.yml b/config/schema/ai_agent_modes.schema.yml
+--- a/config/schema/ai_agent_modes.schema.yml
++++ b/config/schema/ai_agent_modes.schema.yml
+@@ -41,8 +41,9 @@
+       description: 'guide steers with the prompt only. restrict also withholds the sub-agent tools this mode does not name. Honoured only for a mode with a parent agent and at least one sub-agent, and only on the ai_agents pipeline.'
+       constraints:
+         Choice:
+-          - guide
+-          - restrict
++          choices:
++            - guide
++            - restrict
+     assistants:
+       type: sequence
+       label: 'AI Assistants'
+@@ -72,9 +73,10 @@
+       description: 'Where the mode dropdown sits in the AI Chatbot panel. Not asked on the settings form, which covers the Drupal Canvas AI panel: this is the site default an AI Assistant falls back to when it sets no placement of its own. above_chat puts it under the panel header and above the conversation, below_input under the message box, header inside the panel header row.'
+       constraints:
+         Choice:
+-          - above_chat
+-          - below_input
+-          - header
++          choices:
++            - above_chat
++            - below_input
++            - header
+     show_dropdown:
+       type: boolean
+       label: 'Offer the mode dropdown in the chat'
+@@ -93,10 +95,11 @@
+           description: 'start and end follow the writing direction. input_end and input_start sit inside the message box, outside_end and outside_start in deep-chat own row beside it.'
+           constraints:
+             Choice:
+-              - input_end
+-              - input_start
+-              - outside_end
+-              - outside_start
++              choices:
++                - input_end
++                - input_start
++                - outside_end
++                - outside_start
+         language:
+           type: string
+           label: 'Dictation language'
+@@ -182,10 +185,11 @@
+       label: 'Canvas AI dropdown position'
+       constraints:
+         Choice:
+-          - top
+-          - above_input
+-          - below_input
+-          - toolbar
++          choices:
++            - top
++            - above_input
++            - below_input
++            - toolbar
+ 
+ block.settings.ai_agent_mode_selector:
+   type: block_settings
+@@ -216,32 +220,36 @@
+       description: 'Overrides ai_agent_modes.settings:chatbot_position for this assistant. Absent means the site setting applies.'
+       constraints:
+         Choice:
+-          - above_chat
+-          - below_input
+-          - header
++          choices:
++            - above_chat
++            - below_input
++            - header
+     speech_to_text:
+       type: string
+       label: 'Offer a microphone in the chat'
+       description: 'Overrides ai_agent_modes.settings:speech_to_text.enabled for this assistant. Absent means the site setting applies.'
+       constraints:
+         Choice:
+-          - 'on'
+-          - 'off'
++          choices:
++            - 'on'
++            - 'off'
+     speech_to_text_position:
+       type: string
+       label: 'Microphone position'
+       description: 'Overrides ai_agent_modes.settings:speech_to_text.position for this assistant. Absent means the site setting applies.'
+       constraints:
+         Choice:
+-          - input_end
+-          - input_start
+-          - outside_end
+-          - outside_start
++          choices:
++            - input_end
++            - input_start
++            - outside_end
++            - outside_start
+     text_to_speech:
+       type: string
+       label: 'Read replies aloud'
+       description: 'Overrides ai_agent_modes.settings:text_to_speech.enabled for this assistant. Absent means the site setting applies.'
+       constraints:
+         Choice:
+-          - 'on'
+-          - 'off'
++          choices:
++            - 'on'
++            - 'off'
