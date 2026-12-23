@@ -31,6 +31,7 @@
         "drupal/access_unpublished": "~1",
         "drupal/ai": "^1.5",
         "drupal/anchor_link": "~3",
+        "drupal/autosave_form": "~1.12",
         "drupal/block_class": "~4",
         "drupal/ckeditor5_premium_features": "~2.0",
         "drupal/coffee": "~2",
