@@ -246,7 +246,8 @@
                 "Issue #3629388: Remove getDefaultOperations overrides from ListBuilders": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/simple_sitemap--2026-12-22--3629388--mr-158.patch"
             },
             "drupal/field_group": {
-                "Issue #3625558: Fix failing pipeline on 4.x": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/field_group--2026-12-22--3625558--mr-183.patch"
+                "Issue #3625558: Fix failing pipeline on 4.x": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/field_group--2026-12-22--3625558--mr-183.patch",
+                "Drupal 12: declare the initial preprocess of the field group theme hooks": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/field_group--2026-12-23--initial-preprocess-drupal-12.patch"
             },
             "drupal/eca_vbo": {
                 "Issue #3648987: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_vbo--2026-12-23--3648987--execute-signature.patch"
