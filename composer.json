@@ -52,6 +52,9 @@
             "drupal/media_entity_instagram": {
                 "Issue #3600017: Automated Drupal 12 compatibility fixes for media_entity_instagram 4.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/media_entity_instagram--2026-12-23--3600017--mr-18.patch"
             },
+            "drupal/anchor_link": {
+                "Issue #3639592: CKEditor 5 does not start on Drupal 12: the plugin loads before the DLL shim": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/anchor_link--2026-12-23--3639592--mr-42.patch"
+            },
             "drupal/media_entity_twitter": {
                 "Issue #3600026: Automated Drupal 12 compatibility fixes for media_entity_twitter 2.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/media_entity_twitter--2026-12-23--3600026--mr-23.patch"
             },
