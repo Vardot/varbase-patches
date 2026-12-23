@@ -232,6 +232,9 @@
             "drupal/anchor_link": {
                 "Issue #3639592: CKEditor 5 does not start on Drupal 12: the plugin loads before the DLL shim": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/anchor_link--2026-12-23--3639592--mr-42.patch"
             },
+            "drupal/config_ignore": {
+                "Issue #3596533: Automated Drupal 12 compatibility fixes for config_ignore 3.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/config_ignore--2026-12-23--3596533--mr-62.patch"
+            },
             "drupal/webform": {
                 "Issue #3618362: Align definitions of getSortedDefinitions and getGroupedDefinitions with core": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618362--mr-928.patch",
                 "Issue #3618665: webform_submission.exporter injects plugin.manager.archiver, which Drupal 12 removes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/webform--2026-12-22--3618665--mr-929.patch",
