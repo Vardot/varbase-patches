@@ -59,6 +59,7 @@
         "drupal/facets": "~3.0",
         "drupal/field_group": "~4.1",
         "drupal/field_validation": "~3.0",
+        "drupal/gemini_provider": "~1.3.0",
         "drupal/gin": "~5",
         "drupal/google_analytics": "~4",
         "drupal/imageapi_optimize": "~4",
