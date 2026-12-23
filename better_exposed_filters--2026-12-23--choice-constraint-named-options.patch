@@ -1,0 +1,17 @@
+diff --git a/config/schema/better_exposed_filters.filter.schema.yml b/config/schema/better_exposed_filters.filter.schema.yml
+--- a/config/schema/better_exposed_filters.filter.schema.yml
++++ b/config/schema/better_exposed_filters.filter.schema.yml
+@@ -167,9 +167,10 @@
+       label: 'Placement location of slider'
+       constraints:
+         Choice:
+-          - start
+-          - middle
+-          - end
++          choices:
++            - start
++            - middle
++            - end
+ 
+ better_exposed_filters.filter.bef_date_select:
+   label: 'Date Select'
