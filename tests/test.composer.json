@@ -29,6 +29,7 @@
         "drupal/ai_context": "~1.0",
         "drupal/ai_provider_anthropic": "~1",
         "drupal/ai_search": "~1.3.0",
+        "drupal/altcha": "~1.2",
         "drupal/block_class": "~4",
         "drupal/canvas": "~1.8",
         "drupal/ckeditor5_premium_features": "~1.8",
