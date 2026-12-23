@@ -43,7 +43,8 @@
             },
             "drupal/ai_search": {
                 "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (execute() signature for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-23--3584084--commit-8e0b31fb-execute-signature.patch",
-                "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (Choice constraint named options for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-23--3584084--commit-8e0b31fb-choice-constraint.patch"
+                "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (Choice constraint named options for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-23--3584084--commit-8e0b31fb-choice-constraint.patch",
+                "fix: #3584084 Tests fail with Drupal 11.5 because run-tests.sh now fails on deprecations (fetchAllAssoc() fetch mode for Drupal 12)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_search--2026-12-24--3584084--commit-8e0b31fb-fetch-all-assoc.patch"
             },
             "drupal/smart_date": {
                 "Issue #3635804: Drupal 12: the AllowedValues constraint of the timezone property needs named options": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/smart_date--2026-12-23--3635804--mr-263.patch"
