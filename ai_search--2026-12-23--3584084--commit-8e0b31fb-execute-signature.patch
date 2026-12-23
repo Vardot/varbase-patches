@@ -1,0 +1,22 @@
+--- a/src/Plugin/AiFunctionCall/FilterableRagTool.php
++++ b/src/Plugin/AiFunctionCall/FilterableRagTool.php
+@@ -107,7 +107,7 @@
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     $this->indexId = $this->pluginDefinition['index_id'];
+     $this->searchString = $this->getContextValue('search_string');
+     $this->results = [];
+--- a/src/Plugin/AiFunctionCall/RagTool.php
++++ b/src/Plugin/AiFunctionCall/RagTool.php
+@@ -109,7 +109,7 @@
+   /**
+    * {@inheritdoc}
+    */
+-  public function execute() {
++  public function execute(?object $object = NULL) {
+     // Collect the context values.
+     $this->index = $this->getContextValue('index');
+     $this->searchString = $this->getContextValue('search_string');
