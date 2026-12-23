@@ -75,6 +75,9 @@
                 "Issue #3070343: Allow to add a Drupal core link with Link Widget for Image entities using Entity Embed Dialog in CKEditor": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/entity_embed--2026-11-20--3070343--reroll-1.8.0.patch",
                 "Issue #2679875: Inline Entity Form integration": "https://raw.githubusercontent.com/Vardot/varbase-patches/refs/heads/patches/entity_embed--2026-11-20--2679875--reroll-1.8.0.patch"
             },
+            "drupal/revision_log_default": {
+                "Issue #3602552: Automated Drupal 12 compatibility fixes for revision_log_default 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/revision_log_default--2026-12-23--3602552--mr-6.patch"
+            },
             "drupal/redirect": {
                 "Issue #2879648: Redirects from aliased paths aren't triggered (Drupal 11.4, RedirectPathProcessorManager approach)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/redirect--2026-12-17--2879648--mr-202.patch"
             },

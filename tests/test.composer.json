@@ -70,6 +70,7 @@
         "drupal/persistent_login": "~2.3.0",
         "drupal/rabbit_hole": "~2",
         "drupal/redirect": "~1",
+        "drupal/revision_log_default": "~1.0",
         "drupal/scheduler": "~2",
         "drupal/schema_metatag": "~3",
         "drupal/schemata": "~1.0",
