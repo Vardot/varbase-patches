@@ -1,0 +1,213 @@
+diff --git a/media_entity_twitter.info.yml b/media_entity_twitter.info.yml
+index f2b9e1a..68feba5 100644
+--- a/media_entity_twitter.info.yml
++++ b/media_entity_twitter.info.yml
+@@ -2,6 +2,6 @@ name: Media Entity Twitter
+ description: 'Media Entity Twitter provider.'
+ type: module
+ package: Media
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^11.2 || ^12
+ dependencies:
+   - drupal:media
+diff --git a/media_entity_twitter.install b/media_entity_twitter.install
+index 6160b81..b564a1e 100644
+--- a/media_entity_twitter.install
++++ b/media_entity_twitter.install
+@@ -5,6 +5,9 @@
+  * Install, uninstall and update hooks for Media entity Twitter module.
+  */
+ 
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\File\FileExists;
++use Drupal\Core\Extension\Requirement\RequirementSeverity;
+ use Drupal\Core\File\FileSystemInterface;
+ 
+ /**
+@@ -27,7 +30,7 @@ function media_entity_twitter_install() {
+     // referenced somewhere else. Since showing an error that it was not
+     // possible to copy the files is also confusing, we silently do nothing.
+     if (!file_exists($destination . DIRECTORY_SEPARATOR . $file->filename)) {
+-      \Drupal::service('file_system')->copy($file->uri, $destination, FileSystemInterface::EXISTS_ERROR);
++      \Drupal::service('file_system')->copy($file->uri, $destination, DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '10.3.0', fn() => FileExists::Error, fn() => FileSystemInterface::EXISTS_ERROR));
+     }
+   }
+ }
+@@ -53,7 +56,7 @@ function media_entity_twitter_requirements($phase) {
+       if (!empty($error)) {
+         $description = $error . ' ' . $description;
+         $requirements['media_entity_twitter']['description'] = $description;
+-        $requirements['media_entity_twitter']['severity'] = REQUIREMENT_ERROR;
++        $requirements['media_entity_twitter']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
+       }
+     }
+   }
+diff --git a/media_entity_twitter.module b/media_entity_twitter.module
+index 7985c2d..643c1cc 100644
+--- a/media_entity_twitter.module
++++ b/media_entity_twitter.module
+@@ -5,22 +5,15 @@
+  * Hook implementations for media_entity_twitter module.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\media_entity_twitter\Hook\MediaEntityTwitterHooks;
++
+ /**
+  * Implements hook_theme().
+  */
++#[LegacyHook]
+ function media_entity_twitter_theme() {
+-  return [
+-    'media_entity_twitter_tweet' => [
+-      'variables' => ['path' => NULL, 'attributes' => []],
+-    ],
+-    'media_entity_twitter_tweet_thumbnail' => [
+-      'variables' => [
+-        'content' => '',
+-        'author' => '',
+-        'avatar' => NULL,
+-      ],
+-    ],
+-  ];
++  return \Drupal::service(MediaEntityTwitterHooks::class)->theme();
+ }
+ 
+ /**
+diff --git a/media_entity_twitter.services.yml b/media_entity_twitter.services.yml
+index 1072dfa..97ff23a 100644
+--- a/media_entity_twitter.services.yml
++++ b/media_entity_twitter.services.yml
+@@ -11,3 +11,7 @@ services:
+     factory: cache_factory:get
+     arguments:
+       - tweets
++
++  Drupal\media_entity_twitter\Hook\MediaEntityTwitterHooks:
++    class: Drupal\media_entity_twitter\Hook\MediaEntityTwitterHooks
++    autowire: true
+diff --git a/src/Hook/MediaEntityTwitterHooks.php b/src/Hook/MediaEntityTwitterHooks.php
+new file mode 100644
+index 0000000..7623949
+--- /dev/null
++++ b/src/Hook/MediaEntityTwitterHooks.php
+@@ -0,0 +1,34 @@
++<?php
++
++namespace Drupal\media_entity_twitter\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++
++/**
++ * Hook implementations for media_entity_twitter.
++ */
++class MediaEntityTwitterHooks {
++
++  /**
++   * Implements hook_theme().
++   */
++  #[Hook('theme')]
++  public function theme() {
++    return [
++      'media_entity_twitter_tweet' => [
++        'variables' => [
++          'path' => NULL,
++          'attributes' => [],
++        ],
++      ],
++      'media_entity_twitter_tweet_thumbnail' => [
++        'variables' => [
++          'content' => '',
++          'author' => '',
++          'avatar' => NULL,
++        ],
++      ],
++    ];
++  }
++
++}
+diff --git a/src/Plugin/media/Source/Twitter.php b/src/Plugin/media/Source/Twitter.php
+index 4cd17b3..b207540 100644
+--- a/src/Plugin/media/Source/Twitter.php
++++ b/src/Plugin/media/Source/Twitter.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\media_entity_twitter\Plugin\media\Source;
+ 
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\File\FileExists;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Datetime\DrupalDateTime;
+ use Drupal\Core\Entity\EntityFieldManagerInterface;
+@@ -213,7 +215,7 @@ class Twitter extends MediaSourceBase implements MediaSourceFieldConstraintsInte
+         ];
+         $svg = $this->renderer->renderRoot($thumbnail);
+ 
+-        return $this->fileSystem->saveData($svg, $thumbnail_uri, FileSystemInterface::EXISTS_ERROR) ?: parent::getMetadata($media, $attribute_name);
++        return $this->fileSystem->saveData($svg, $thumbnail_uri, DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '10.3.0', fn() => FileExists::Error, fn() => FileSystemInterface::EXISTS_ERROR)) ?: parent::getMetadata($media, $attribute_name);
+ 
+       case 'default_name':
+         $user = $this->getMetadata($media, 'user');
+@@ -245,7 +247,7 @@ class Twitter extends MediaSourceBase implements MediaSourceFieldConstraintsInte
+               // @todo Use Guzzle, possibly in a service, for this.
+               $image_data = file_get_contents($image_url);
+               if ($image_data) {
+-                return $this->fileSystem->saveData($image_data, $local_uri, FileSystemInterface::EXISTS_REPLACE);
++                return $this->fileSystem->saveData($image_data, $local_uri, DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '10.3.0', fn() => FileExists::Replace, fn() => FileSystemInterface::EXISTS_REPLACE));
+               }
+             }
+           }
+diff --git a/tests/src/Functional/TweetEmbedFormatterTest.php b/tests/src/Functional/TweetEmbedFormatterTest.php
+index f4f4f2e..6a90427 100644
+--- a/tests/src/Functional/TweetEmbedFormatterTest.php
++++ b/tests/src/Functional/TweetEmbedFormatterTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\media_entity_twitter\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\media\Functional\MediaFunctionalTestBase;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\media\Functional\MediaFunctionalTestBase;
+  *
+  * @group media_entity_twitter
+  */
++#[Group('media_entity_twitter')]
++#[RunTestsInSeparateProcesses]
+ class TweetEmbedFormatterTest extends MediaFunctionalTestBase {
+ 
+   /**
+@@ -43,8 +47,7 @@ class TweetEmbedFormatterTest extends MediaFunctionalTestBase {
+     // Enable the conical URL.
+     \Drupal::configFactory()
+       ->getEditable('media.settings')
+-      ->set('standalone_url', TRUE)
+-      ->save(TRUE);
++      ->set('standalone_url', TRUE)->save();
+     $this->container->get('router.builder')->rebuild();
+ 
+     // @todo Replace entity_get_form_display() when #2367933 is done.
+diff --git a/tests/src/Kernel/ThumbnailTest.php b/tests/src/Kernel/ThumbnailTest.php
+index a99f9fe..ffac21d 100644
+--- a/tests/src/Kernel/ThumbnailTest.php
++++ b/tests/src/Kernel/ThumbnailTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\media_entity_twitter\Kernel;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Core\File\FileSystemInterface;
+ use Drupal\KernelTests\KernelTestBase;
+ use Drupal\field\Entity\FieldConfig;
+@@ -16,6 +18,8 @@ use Drupal\media_entity_twitter\TweetFetcherInterface;
+  *
+  * @group media_entity_twitter
+  */
++#[Group('media_entity_twitter')]
++#[RunTestsInSeparateProcesses]
+ class ThumbnailTest extends KernelTestBase {
+ 
+   /**
