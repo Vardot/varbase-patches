@@ -1,0 +1,573 @@
+diff --git a/ds.info.yml b/ds.info.yml
+index 092a847c09a8ba492f307a23f5ccb3f2efd6852f..7b33db71ca4596c325c63cfe109b84b8802a7ba4 100644
+--- a/ds.info.yml
++++ b/ds.info.yml
+@@ -1,7 +1,7 @@
+ type: module
+ name: 'Display Suite'
+ description: 'Extend the display options for every entity type.'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ package: 'Display Suite'
+ configure: ds.structure
+ dependencies:
+diff --git a/ds.module b/ds.module
+index 25764ee220da1a55fb1b3c0da3734d10aa5af970..c7b40b71ef667182a09cfe9d66c0413bb6d65356 100644
+--- a/ds.module
++++ b/ds.module
+@@ -79,6 +79,16 @@ function ds_theme() {
+  * Implements hook_theme_registry_alter().
+  */
+ function ds_theme_registry_alter(&$theme_registry) {
++  // Drupal 12 no longer adds template_preprocess_HOOK() functions to the
++  // theme registry automatically, so make sure it is there.
++  if (isset($theme_registry['ds_entity_view'])) {
++    $entity_view_preprocess = $theme_registry['ds_entity_view']['preprocess functions'] ?? [];
++    if (!in_array('template_preprocess_ds_entity_view', $entity_view_preprocess)) {
++      array_splice($entity_view_preprocess, 1, 0, ['template_preprocess_ds_entity_view']);
++      $theme_registry['ds_entity_view']['preprocess functions'] = $entity_view_preprocess;
++    }
++  }
++
+   $layouts = Ds::getLayouts();
+   $layout_theme_hooks = [];
+   /** @var \Drupal\Core\Layout\LayoutDefinition $info */
+@@ -129,6 +139,14 @@ function ds_theme_registry_alter(&$theme_registry) {
+             $preprocess_functions_to_add[] = 'ds_preprocess_field';
+           }
+ 
++          // Drupal 12 no longer adds template_preprocess_HOOK() functions
++          // automatically. Add the dedicated field template preprocess
++          // function after ds_preprocess_field(), as it needs ds information.
++          $field_preprocess_function = 'template_preprocess_' . $hook_field_name;
++          if (function_exists($field_preprocess_function) && !in_array($field_preprocess_function, $theme_registry[$hook_field_name]['preprocess functions'] ?? [])) {
++            $preprocess_functions_to_add[] = $field_preprocess_function;
++          }
++
+           // We need to make sure the function runs asap as the dedicated field
+           // preprocess function might need ds information, e.g.
+           // template_preprocess_field__ds_field_expert().
+diff --git a/modules/ds_devel/ds_devel.info.yml b/modules/ds_devel/ds_devel.info.yml
+index e513867724b5eb0bdff9a570d2a4e1b3ed236437..0bee56356de1e97efcfe929e0261f783cd2febdf 100644
+--- a/modules/ds_devel/ds_devel.info.yml
++++ b/modules/ds_devel/ds_devel.info.yml
+@@ -1,7 +1,7 @@
+ type: module
+ name: 'Display Suite Devel'
+ description: 'Development functionality for Display Suite.'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ package: 'Display Suite'
+ dependencies:
+   - ds:ds
+diff --git a/modules/ds_extras/ds_extras.info.yml b/modules/ds_extras/ds_extras.info.yml
+index 5eb45ffbf702aa41e8f0cd378920a030301408f4..2ddc9c4cf7d3a4987da57a36fae7a145d81d9010 100644
+--- a/modules/ds_extras/ds_extras.info.yml
++++ b/modules/ds_extras/ds_extras.info.yml
+@@ -1,7 +1,7 @@
+ type: module
+ name: 'Display Suite Extras'
+ description: 'Contains additional features for Display Suite.'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ package: 'Display Suite'
+ configure: ds.admin_settings
+ dependencies:
+diff --git a/modules/ds_switch_view_mode/ds_switch_view_mode.info.yml b/modules/ds_switch_view_mode/ds_switch_view_mode.info.yml
+index 522cd54ce205aa3b6416ce610775d014509902f9..c81850c12b960046f6e554108c77051d74f1833a 100644
+--- a/modules/ds_switch_view_mode/ds_switch_view_mode.info.yml
++++ b/modules/ds_switch_view_mode/ds_switch_view_mode.info.yml
+@@ -1,7 +1,7 @@
+ type: module
+ name: 'Display Suite Switch View Mode'
+ description: 'Allows you to switch entity display per node on the node form.'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ package: 'Display Suite'
+ dependencies:
+   - ds:ds
+diff --git a/tests/modules/ds_exportables_test/ds_exportables_test.info.yml b/tests/modules/ds_exportables_test/ds_exportables_test.info.yml
+index a9a9c7d2e4c6fdb97ce1ccb0cc34b395ef06be1b..9eb24b75f3e53d794c2d94dccfb76b5a664ac6fe 100644
+--- a/tests/modules/ds_exportables_test/ds_exportables_test.info.yml
++++ b/tests/modules/ds_exportables_test/ds_exportables_test.info.yml
+@@ -2,5 +2,5 @@ name: 'Display Suite Exportables Test'
+ description: 'Tests for exportables with Display Suite.'
+ type: module
+ package: 'Display Suite'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ hidden: TRUE
+diff --git a/tests/modules/ds_test/ds_test.info.yml b/tests/modules/ds_test/ds_test.info.yml
+index bd43107fa0e2bec842ef33b4a7ce4afa96b24fd0..5498ddebfc92d84c7c7b1b8988dde472c28ddfa1 100644
+--- a/tests/modules/ds_test/ds_test.info.yml
++++ b/tests/modules/ds_test/ds_test.info.yml
+@@ -1,6 +1,6 @@
+ name: 'Display Suite Test'
+ description: 'Test module for Display Suite'
+-core_version_requirement: ^10.2 || ^11
++core_version_requirement: ^10.2 || ^11 || ^12
+ package: 'Display Suite'
+ type: module
+ dependencies:
+diff --git a/tests/src/Functional/BlockFieldPluginTest.php b/tests/src/Functional/BlockFieldPluginTest.php
+index f1e6881606df9a693b11ef5dd1aa83990290dca2..751fbd26ae2d5ae881cc94da9b9516852fd586fa 100644
+--- a/tests/src/Functional/BlockFieldPluginTest.php
++++ b/tests/src/Functional/BlockFieldPluginTest.php
+@@ -5,12 +5,16 @@ namespace Drupal\Tests\ds\Functional;
+ use Drupal\views\Tests\ViewTestData;
+ use Drupal\views\ViewExecutable;
+ use Drupal\ds_test\Plugin\Block\DsTestBlock;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for managing custom code, and block fields.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class BlockFieldPluginTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/BlockTest.php b/tests/src/Functional/BlockTest.php
+index 76998681135762433d720ff5b08e7ea1411fe05e..43782294929019861f14158957571222c0639ffe 100644
+--- a/tests/src/Functional/BlockTest.php
++++ b/tests/src/Functional/BlockTest.php
+@@ -3,12 +3,16 @@
+ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\block_content\Entity\BlockContent;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for the manage display tab in Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class BlockTest extends TestBase {
+ 
+   use DsTestTrait;
+diff --git a/tests/src/Functional/CacheTagsTest.php b/tests/src/Functional/CacheTagsTest.php
+index d948c6d3721652d84ac40c1dcbf88e81cd34c881..2b1d057415526f4827cc6c906c5302f7cd19d74e 100644
+--- a/tests/src/Functional/CacheTagsTest.php
++++ b/tests/src/Functional/CacheTagsTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for cache tags associated with an entity.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class CacheTagsTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/CloneTest.php b/tests/src/Functional/CloneTest.php
+index c0692c60dd03872240caea3a287d52e1fd961a70..fdc4615c44b29bd2a7eab6bff0dec75c0d2aad78 100644
+--- a/tests/src/Functional/CloneTest.php
++++ b/tests/src/Functional/CloneTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for the manage display tab in Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class CloneTest extends TestBase {
+ 
+   use DsTestTrait;
+diff --git a/tests/src/Functional/CommentTest.php b/tests/src/Functional/CommentTest.php
+index 27f6a9f9a85a2e8dd85b1abcc443d0d5f28e341e..9a21221eb8f7814bb3a00bbfb1cf6d3b5f9be904 100644
+--- a/tests/src/Functional/CommentTest.php
++++ b/tests/src/Functional/CommentTest.php
+@@ -4,12 +4,16 @@ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\Core\Entity\Entity\EntityViewDisplay;
+ use Drupal\Tests\comment\Functional\CommentTestBase;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for the manage display tab in Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class CommentTest extends CommentTestBase {
+ 
+   use DsTestTrait;
+diff --git a/tests/src/Functional/DsFieldCacheTest.php b/tests/src/Functional/DsFieldCacheTest.php
+index dba274ac7672a4a8a571d75d0fb5a4eaf12b4d75..e70ad520000f3f6966bfd061b579d2fdb3651160 100644
+--- a/tests/src/Functional/DsFieldCacheTest.php
++++ b/tests/src/Functional/DsFieldCacheTest.php
+@@ -4,12 +4,16 @@ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\Core\Cache\Cache;
+ use Drupal\Tests\node\Traits\NodeCreationTrait;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Cache field test.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class DsFieldCacheTest extends TestBase {
+ 
+   use NodeCreationTrait;
+diff --git a/tests/src/Functional/DynamicFieldPluginTest.php b/tests/src/Functional/DynamicFieldPluginTest.php
+index 8e86b239d707b62fd4af88862299e2e46a1a6c65..acee713baa0bfab19d84925e1ad106d7470d4f29 100644
+--- a/tests/src/Functional/DynamicFieldPluginTest.php
++++ b/tests/src/Functional/DynamicFieldPluginTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for managing custom code, and block fields.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class DynamicFieldPluginTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/EntitiesTest.php b/tests/src/Functional/EntitiesTest.php
+index 83c2e536c4e42eb0d02470a2b3c5e518cc6eadf5..d13168d72ccaeec1b674acf1c2c4dd71bb9d3e48 100644
+--- a/tests/src/Functional/EntitiesTest.php
++++ b/tests/src/Functional/EntitiesTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for display of nodes and fields.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class EntitiesTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/ExportablesTest.php b/tests/src/Functional/ExportablesTest.php
+index 364ab8059eb089ea91a8db6403804ee503b9e3b3..27f534541d18c5d2b168ce8cd300e18f4fc75da6 100644
+--- a/tests/src/Functional/ExportablesTest.php
++++ b/tests/src/Functional/ExportablesTest.php
+@@ -3,12 +3,16 @@
+ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\Core\Entity\Entity\EntityViewDisplay;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for exportables in Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class ExportablesTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/FieldGroupTest.php b/tests/src/Functional/FieldGroupTest.php
+index 2048e3466eba50dde28d5d650eb077728a5f92c6..5d17495790532f5023fc8a30743062291cf39248 100644
+--- a/tests/src/Functional/FieldGroupTest.php
++++ b/tests/src/Functional/FieldGroupTest.php
+@@ -3,12 +3,16 @@
+ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\Tests\field_group\Functional\FieldGroupTestTrait;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for field group integration with Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class FieldGroupTest extends TestBase {
+ 
+   use FieldGroupTestTrait;
+diff --git a/tests/src/Functional/FieldPermissionsTest.php b/tests/src/Functional/FieldPermissionsTest.php
+index 12a16633b57de0d652ed78d374674cae38adfd6a..91404d83ca6c99cfca0b620560e4e1a4488cbaef 100644
+--- a/tests/src/Functional/FieldPermissionsTest.php
++++ b/tests/src/Functional/FieldPermissionsTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for testing field permissions.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class FieldPermissionsTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/FieldPluginTest.php b/tests/src/Functional/FieldPluginTest.php
+index 84535c00a1000af30e926bce786e501843e5911f..b6b3d1960537eecfac32783544b80723f067478b 100644
+--- a/tests/src/Functional/FieldPluginTest.php
++++ b/tests/src/Functional/FieldPluginTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests DS field plugins.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class FieldPluginTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/FieldTemplateLayoutBuilderTest.php b/tests/src/Functional/FieldTemplateLayoutBuilderTest.php
+index 745ec2551a5e4551e54a1eb48f28934d65a5c5bc..072f81724aea3495276ccbd6289af757b8dcbcf7 100644
+--- a/tests/src/Functional/FieldTemplateLayoutBuilderTest.php
++++ b/tests/src/Functional/FieldTemplateLayoutBuilderTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for display of nodes and fields.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class FieldTemplateLayoutBuilderTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/HiddenRegionTest.php b/tests/src/Functional/HiddenRegionTest.php
+index 2a19905b544aa95a00eb5b558e017e38622d9aa0..0b5e5db3cf65456079cdfcaf8d3133878d30444d 100644
+--- a/tests/src/Functional/HiddenRegionTest.php
++++ b/tests/src/Functional/HiddenRegionTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for testing the hidden region option.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class HiddenRegionTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/LayoutClassesTest.php b/tests/src/Functional/LayoutClassesTest.php
+index 822c857274c42a1b4bb4471c39976de636380fda..d00b691434ee91fca2ccd8b2d8e60c946dc5fa1f 100644
+--- a/tests/src/Functional/LayoutClassesTest.php
++++ b/tests/src/Functional/LayoutClassesTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for managing layouts and classes on Field UI screen.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class LayoutClassesTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/LayoutFluidTest.php b/tests/src/Functional/LayoutFluidTest.php
+index 9e76e9bfe0887f89b8e947c9b2a37f53ba2d415d..9fec304ad9efffa5b1e98a68d00db2f870840276 100644
+--- a/tests/src/Functional/LayoutFluidTest.php
++++ b/tests/src/Functional/LayoutFluidTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests DS layout plugins.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class LayoutFluidTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/LayoutPluginTest.php b/tests/src/Functional/LayoutPluginTest.php
+index b1f771b6b24a5560665fc62e7ca815cd2b413ad4..1fcf5b925aec25c6c703f9d89f01f03d35d6ede0 100644
+--- a/tests/src/Functional/LayoutPluginTest.php
++++ b/tests/src/Functional/LayoutPluginTest.php
+@@ -3,12 +3,16 @@
+ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\Core\Entity\Entity\EntityViewDisplay;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests DS layout plugins.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class LayoutPluginTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/ManageDisplayTabTest.php b/tests/src/Functional/ManageDisplayTabTest.php
+index 7011220cd3ae0dfa6a79645602d8e9b346e016ac..dc4c16d77fd4dad195cc84a94cf7a8f0e5dcd7c7 100644
+--- a/tests/src/Functional/ManageDisplayTabTest.php
++++ b/tests/src/Functional/ManageDisplayTabTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for the manage display tab in Display Suite.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class ManageDisplayTabTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/TwigRenderTest.php b/tests/src/Functional/TwigRenderTest.php
+index 24b18a74fc8bc73a39fa0d90da81f53afdfcf018..d4e49bf47d2529a2d765defe23b16b27403503fb 100644
+--- a/tests/src/Functional/TwigRenderTest.php
++++ b/tests/src/Functional/TwigRenderTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests for twig specific functionality.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class TwigRenderTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/UserTest.php b/tests/src/Functional/UserTest.php
+index 60f75310aa86e5ddc2b20dab23939f0d299ffd0c..1ec6a03535c529d4865a1eb06bf357cbac632a63 100644
+--- a/tests/src/Functional/UserTest.php
++++ b/tests/src/Functional/UserTest.php
+@@ -2,11 +2,16 @@
+ 
+ namespace Drupal\Tests\ds\Functional;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
++
+ /**
+  * Tests user functionality.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class UserTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/ViewsTest.php b/tests/src/Functional/ViewsTest.php
+index 6200b297b0d1f9983421ff27b8c2d16ba5179f07..368d77e27cd1ab2432a0b561d528e34f58a3a629 100644
+--- a/tests/src/Functional/ViewsTest.php
++++ b/tests/src/Functional/ViewsTest.php
+@@ -4,12 +4,16 @@ namespace Drupal\Tests\ds\Functional;
+ 
+ use Drupal\views\Tests\ViewTestData;
+ use Drupal\views\ViewExecutable;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests for Display Suite Views integration.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class ViewsTest extends TestBase {
+ 
+   /**
+diff --git a/tests/src/FunctionalJavascript/JavascriptTest.php b/tests/src/FunctionalJavascript/JavascriptTest.php
+index a4c6ea110b3dbbc9995566f7a58cdf510c341f3d..8564cdd10d2e5093318b7b17a3920cfd54c29f7c 100644
+--- a/tests/src/FunctionalJavascript/JavascriptTest.php
++++ b/tests/src/FunctionalJavascript/JavascriptTest.php
+@@ -4,12 +4,16 @@ namespace Drupal\Tests\ds\FunctionalJavascript;
+ 
+ use Drupal\Core\Entity\Entity\EntityViewDisplay;
+ use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ 
+ /**
+  * Tests javascript behavior for the admin UI.
+  *
+  * @group ds
+  */
++#[Group('ds')]
++#[RunTestsInSeparateProcesses]
+ class JavascriptTest extends WebDriverTestBase {
+ 
+   protected $defaultTheme = 'stark';
