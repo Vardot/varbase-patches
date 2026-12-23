@@ -1,0 +1,418 @@
+diff --git a/modules/taxonomy_manager_merge/src/Hook/TaxonomyManagerMergeHooks.php b/modules/taxonomy_manager_merge/src/Hook/TaxonomyManagerMergeHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..825aad6f0fb94985682f57c374ae855665de64ba
+--- /dev/null
++++ b/modules/taxonomy_manager_merge/src/Hook/TaxonomyManagerMergeHooks.php
+@@ -0,0 +1,45 @@
++<?php
++
++namespace Drupal\taxonomy_manager_merge\Hook;
++
++use Drupal\taxonomy_manager_merge\Form\MergeTermsForm;
++use Drupal\taxonomy\VocabularyInterface;
++use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for taxonomy_manager_merge.
++ */
++class TaxonomyManagerMergeHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_form_FORM_ID_alter().
++   */
++  #[Hook('form_taxonomy_manager_vocabulary_terms_form_alter')]
++  public function formTaxonomyManagerVocabularyTermsFormAlter(array &$form, FormStateInterface $form_state, string $form_id): void {
++    if (!isset($form['voc']['#value']) || !$form['voc']['#value'] instanceof VocabularyInterface) {
++      return;
++    }
++    $taxonomy_vocabulary = $form['voc']['#value'];
++    $form['toolbar']['merge'] = [
++      '#type' => 'submit',
++      '#name' => 'merge',
++      '#value' => $this->t('Merge terms'),
++      '#ajax' => [
++        'callback' => [
++          MergeTermsForm::class,
++          'mergeTermsFormCallback',
++        ],
++      ],
++      '#attributes' => [
++        'disabled' => TRUE,
++      ],
++      '#access' => \Drupal::currentUser()->hasPermission('edit terms in ' . $taxonomy_vocabulary->id()),
++    ];
++    // Attach custom library.
++    $form['#attached']['library'][] = 'taxonomy_manager_merge/tree';
++  }
++
++}
+diff --git a/modules/taxonomy_manager_merge/taxonomy_manager_merge.module b/modules/taxonomy_manager_merge/taxonomy_manager_merge.module
+index 28f737951dd656ec7fb5947d8fbbe5a175bef33d..19581713a6368b4e35c156e5a2f3a45b2e1286b6 100644
+--- a/modules/taxonomy_manager_merge/taxonomy_manager_merge.module
++++ b/modules/taxonomy_manager_merge/taxonomy_manager_merge.module
+@@ -5,33 +5,14 @@
+  * Taxonomy Manager Merge.
+  */
+ 
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\taxonomy_manager_merge\Hook\TaxonomyManagerMergeHooks;
+ use Drupal\Core\Form\FormStateInterface;
+-use Drupal\taxonomy\VocabularyInterface;
+-use Drupal\taxonomy_manager_merge\Form\MergeTermsForm;
+ 
+ /**
+  * Implements hook_form_FORM_ID_alter().
+  */
++#[LegacyHook]
+ function taxonomy_manager_merge_form_taxonomy_manager_vocabulary_terms_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+-  if (!isset($form['voc']['#value']) || !($form['voc']['#value'] instanceof VocabularyInterface)) {
+-    return;
+-  }
+-
+-  $taxonomy_vocabulary = $form['voc']['#value'];
+-
+-  $form['toolbar']['merge'] = [
+-    '#type' => 'submit',
+-    '#name' => 'merge',
+-    '#value' => t('Merge terms'),
+-    '#ajax' => [
+-      'callback' => [MergeTermsForm::class, 'mergeTermsFormCallback'],
+-    ],
+-    '#attributes' => [
+-      'disabled' => TRUE,
+-    ],
+-    '#access' => \Drupal::currentUser()->hasPermission('edit terms in ' . $taxonomy_vocabulary->id()),
+-  ];
+-
+-  // Attach custom library.
+-  $form['#attached']['library'][] = 'taxonomy_manager_merge/tree';
++  \Drupal::service(TaxonomyManagerMergeHooks::class)->formTaxonomyManagerVocabularyTermsFormAlter($form, $form_state, $form_id);
+ }
+diff --git a/modules/taxonomy_manager_merge/taxonomy_manager_merge.services.yml b/modules/taxonomy_manager_merge/taxonomy_manager_merge.services.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..60cc28d510488f72e3687269e317fd5c75ea1947
+--- /dev/null
++++ b/modules/taxonomy_manager_merge/taxonomy_manager_merge.services.yml
+@@ -0,0 +1,5 @@
++
++services:
++  Drupal\taxonomy_manager_merge\Hook\TaxonomyManagerMergeHooks:
++    class: Drupal\taxonomy_manager_merge\Hook\TaxonomyManagerMergeHooks
++    autowire: true
+diff --git a/src/Hook/TaxonomyManagerHooks.php b/src/Hook/TaxonomyManagerHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a6eedeb675a4d6487f3c2b5f96c919392f36684
+--- /dev/null
++++ b/src/Hook/TaxonomyManagerHooks.php
+@@ -0,0 +1,77 @@
++<?php
++
++namespace Drupal\taxonomy_manager\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for taxonomy_manager.
++ */
++class TaxonomyManagerHooks {
++  use StringTranslationTrait;
++  /**
++   * @file
++   * Taxonomy Manager.
++   *
++   * Administration interface for managing taxonomy vocabularies.
++   */
++
++  /**
++   * Implements hook_admin_menu_map().
++   */
++  #[Hook('admin_menu_map')]
++  public function adminMenuMap() {
++    if (!\Drupal::currentUser()->hasPermission('administer taxonomy')) {
++      return;
++    }
++    $map['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary_machine_name'] = [
++      'parent' => 'admin/structure/taxonomy_manager/voc',
++      'arguments' => [
++        [
++          '%taxonomy_vocabulary_machine_name' => array_keys(\Drupal::entityQuery('taxonomy_vocabulary')->execute()),
++        ],
++      ],
++    ];
++    return $map;
++  }
++
++  /**
++   * Implements hook_help().
++   */
++  #[Hook('help')]
++  public function help($path, $arg) {
++    switch ($path) {
++      case 'admin/help#taxonomy_manager':
++        $output = $this->t("The Taxonomy Manager provides an additional interface for managing vocabularies of the taxonomy module. It's especially very useful for long sets of terms.\n                   The vocabulary is represented in a dynamic tree view.\n                   It supports operation like mass adding and deleting of terms, fast weight editing, moving of terms in hierarchies, merging of terms and fast term data editing.\n                   For more information on how to use please read the readme file included in the taxonomy_manager directory.");
++        return $output;
++    }
++  }
++
++  /**
++   * Implements hook_entity_type_alter().
++   */
++  #[Hook('entity_type_alter')]
++  public function entityTypeAlter(array &$entity_types) {
++    // Provide a custom form class for editing terms via taxonomy manager.
++    /** @var \Drupal\Core\Entity\EntityTypeInterface[] $entity_types */
++    foreach ($entity_types as $type => $entity_type) {
++      if ($type == 'taxonomy_term' && !$entity_type->getFormClass('taxonomy_manager')) {
++        $entity_type->setFormClass('taxonomy_manager', '\Drupal\taxonomy_manager\Form\TaxonomyManagerTermForm');
++      }
++    }
++  }
++
++  /**
++   * Implements hook_library_info_alter().
++   */
++  #[Hook('library_info_alter')]
++  public function libraryInfoAlter(&$libraries, $extension) {
++    if ($extension === 'taxonomy_manager' && isset($libraries['jquery.fancytree'])) {
++      if (!file_exists(DRUPAL_ROOT . array_key_first($libraries['jquery.fancytree']['js']))) {
++        $libraries['jquery.fancytree'] = $libraries['jquery.fancytree.cdn'];
++      }
++    }
++  }
++
++}
+diff --git a/src/TaxonomyManagerHelper.php b/src/TaxonomyManagerHelper.php
+index b23b52a261a6a9b2d31dfff3bfae5e5f99c78e12..671c11fc99e514e430644c4aa7d5e93df1d18417 100644
+--- a/src/TaxonomyManagerHelper.php
++++ b/src/TaxonomyManagerHelper.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\taxonomy_manager;
+ 
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\filter\FilterFormatRepositoryInterface;
+ use Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+@@ -208,7 +210,7 @@ class TaxonomyManagerHelper {
+         $name = substr($name, 0, $fieldNameLength);
+       }
+ 
+-      $filter_formats = filter_formats();
++      $filter_formats = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service(FilterFormatRepositoryInterface::class)->getAllFormats(), fn() => filter_formats());
+       $format = array_pop($filter_formats);
+ 
+       // Set default language.
+diff --git a/src/Tests/Kernel/TaxonomyManagerTest.php b/src/Tests/Kernel/TaxonomyManagerTest.php
+index e2246176709ad6115e98434d847d0c04ffb82e14..df227758382ed839d4ab7cd1108d96b2804b8010 100644
+--- a/src/Tests/Kernel/TaxonomyManagerTest.php
++++ b/src/Tests/Kernel/TaxonomyManagerTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\Tests\taxonomy_manager\Kernel;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\migrate_drupal\Kernel\d7\MigrateDrupal7TestBase;
+ 
+ /**
+@@ -11,6 +13,8 @@ use Drupal\Tests\migrate_drupal\Kernel\d7\MigrateDrupal7TestBase;
+  *
+  * @group taxonomy_manager
+  */
++#[Group('taxonomy_manager')]
++#[RunTestsInSeparateProcesses]
+ class TaxonomyManagerTest extends MigrateDrupal7TestBase {
+ 
+   /**
+diff --git a/taxonomy_manager.info.yml b/taxonomy_manager.info.yml
+index 55c629f2f5657a8ed48e2a26a1795a0c1d4f5827..20b5cda57cd159a0b2c61e3cfa5cef16e8d64c74 100644
+--- a/taxonomy_manager.info.yml
++++ b/taxonomy_manager.info.yml
+@@ -1,6 +1,6 @@
+ name: 'Taxonomy Manager'
+ description: 'Tool for administrating taxonomy terms.'
+-core_version_requirement: ^10.3 || ^11.0
++core_version_requirement: ^10.3 || ^11.4 || ^12.0
+ dependencies:
+   - drupal:taxonomy
+   - jquery_ui:jquery_ui
+diff --git a/taxonomy_manager.install b/taxonomy_manager.install
+index 1f84b2001b495fb91c76649a677d27ae358737e6..54cee960b31d918115dff925b9d69ec6937d8cbe 100644
+--- a/taxonomy_manager.install
++++ b/taxonomy_manager.install
+@@ -1,5 +1,12 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\Extension\Requirement\RequirementSeverity;
++
+ /**
+  * @file
+  * Install, update and uninstall functions for the Taxonomy Manager.
+@@ -26,17 +33,17 @@ function taxonomy_manager_requirements($phase) {
+ 
+     // Check if library path is a valid URL.
+     if (filter_var($testUrl, FILTER_VALIDATE_URL)) {
+-      $requirements['taxonomy_manager']['severity'] = REQUIREMENT_OK;
++      $requirements['taxonomy_manager']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
+       $requirements['taxonomy_manager']['value'] = t('Fancytree library is loaded from a CDN.');
+     }
+     else {
+       // Check if the local file exists.
+       if (file_exists(DRUPAL_ROOT . '/' . $libraryPath)) {
+-        $requirements['taxonomy_manager']['severity'] = REQUIREMENT_OK;
++        $requirements['taxonomy_manager']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
+         $requirements['taxonomy_manager']['value'] = t('Fancytree library is found and loaded locally.');
+       }
+       else {
+-        $requirements['taxonomy_manager']['severity'] = REQUIREMENT_WARNING;
++        $requirements['taxonomy_manager']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
+         $requirements['taxonomy_manager']['value'] = t('Fancytree library is not found locally.');
+         $requirements['taxonomy_manager']['description'] = t('The Fancytree library will be loaded via CDN, but consider adding it as a composer dependency.');
+       }
+diff --git a/taxonomy_manager.module b/taxonomy_manager.module
+index 57ea730414a3bb313d0c9569b53c19a1d8924a17..3cc977b828999b9d1516ed504f1fe68c4c6eadde 100644
+--- a/taxonomy_manager.module
++++ b/taxonomy_manager.module
+@@ -1,5 +1,12 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\taxonomy_manager\Hook\TaxonomyManagerHooks;
++
+ /**
+  * @file
+  * Taxonomy Manager.
+@@ -10,44 +17,25 @@
+ /**
+  * Implements hook_admin_menu_map().
+  */
++#[LegacyHook]
+ function taxonomy_manager_admin_menu_map() {
+-  if (!\Drupal::currentUser()->hasPermission('administer taxonomy')) {
+-    return;
+-  }
+-  $map['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary_machine_name'] = [
+-    'parent' => 'admin/structure/taxonomy_manager/voc',
+-    'arguments' => [
+-      ['%taxonomy_vocabulary_machine_name' => array_keys(\Drupal::entityQuery('taxonomy_vocabulary')->execute())],
+-    ],
+-  ];
+-  return $map;
++  return \Drupal::service(TaxonomyManagerHooks::class)->adminMenuMap();
+ }
+ 
+ /**
+  * Implements hook_help().
+  */
++#[LegacyHook]
+ function taxonomy_manager_help($path, $arg) {
+-  switch ($path) {
+-    case 'admin/help#taxonomy_manager':
+-      $output = t("The Taxonomy Manager provides an additional interface for managing vocabularies of the taxonomy module. It's especially very useful for long sets of terms.
+-                   The vocabulary is represented in a dynamic tree view.
+-                   It supports operation like mass adding and deleting of terms, fast weight editing, moving of terms in hierarchies, merging of terms and fast term data editing.
+-                   For more information on how to use please read the readme file included in the taxonomy_manager directory.");
+-      return $output;
+-  }
++  return \Drupal::service(TaxonomyManagerHooks::class)->help($path, $arg);
+ }
+ 
+ /**
+  * Implements hook_entity_type_alter().
+  */
++#[LegacyHook]
+ function taxonomy_manager_entity_type_alter(array &$entity_types) {
+-  // Provide a custom form class for editing terms via taxonomy manager.
+-  /** @var \Drupal\Core\Entity\EntityTypeInterface[] $entity_types */
+-  foreach ($entity_types as $type => $entity_type) {
+-    if ($type == 'taxonomy_term' && !$entity_type->getFormClass('taxonomy_manager')) {
+-      $entity_type->setFormClass('taxonomy_manager', '\Drupal\taxonomy_manager\Form\TaxonomyManagerTermForm');
+-    }
+-  }
++  \Drupal::service(TaxonomyManagerHooks::class)->entityTypeAlter($entity_types);
+ }
+ 
+ /**
+@@ -64,10 +52,7 @@ function taxonomy_manager_vocabulary_translatable($vid): bool {
+ /**
+  * Implements hook_library_info_alter().
+  */
++#[LegacyHook]
+ function taxonomy_manager_library_info_alter(&$libraries, $extension) {
+-  if ($extension === 'taxonomy_manager' && isset($libraries['jquery.fancytree'])) {
+-    if (!file_exists(DRUPAL_ROOT . array_key_first($libraries['jquery.fancytree']['js']))) {
+-      $libraries['jquery.fancytree'] = $libraries['jquery.fancytree.cdn'];
+-    }
+-  }
++  \Drupal::service(TaxonomyManagerHooks::class)->libraryInfoAlter($libraries, $extension);
+ }
+diff --git a/taxonomy_manager.services.yml b/taxonomy_manager.services.yml
+index 889b0b592d43c16142688df77903496460331713..eea492bccf46c7e1e7111189a2e33b6332c32e6a 100644
+--- a/taxonomy_manager.services.yml
++++ b/taxonomy_manager.services.yml
+@@ -6,3 +6,7 @@ services:
+     class: Drupal\taxonomy_manager\Access\TaxonomyManagerAccessCheck
+     tags:
+       - { name: access_check, applies_to: _taxonomy_manager_access_check }
++
++  Drupal\taxonomy_manager\Hook\TaxonomyManagerHooks:
++    class: Drupal\taxonomy_manager\Hook\TaxonomyManagerHooks
++    autowire: true
+diff --git a/tests/src/Functional/TaxonomyManagerConfigTest.php b/tests/src/Functional/TaxonomyManagerConfigTest.php
+index 21dbb58d99d505574812ff4b9934cfdba9fc6b76..4906422ced79c0d34860782723504ce45935e25b 100644
+--- a/tests/src/Functional/TaxonomyManagerConfigTest.php
++++ b/tests/src/Functional/TaxonomyManagerConfigTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\taxonomy_manager\Tests;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\BrowserTestBase;
+ 
+ /**
+@@ -9,6 +11,8 @@ use Drupal\Tests\BrowserTestBase;
+  *
+  * @group taxonomy_manager
+  */
++#[Group('taxonomy_manager')]
++#[RunTestsInSeparateProcesses]
+ class TaxonomyManagerConfigTest extends BrowserTestBase {
+ 
+   /**
+diff --git a/tests/src/Functional/TaxonomyManagerPagesTest.php b/tests/src/Functional/TaxonomyManagerPagesTest.php
+index e8a5be7629ad97c9bce7385c97cf55476e6b8f93..caf0d55554bdd8e24eefa18f183f82af6977b44d 100644
+--- a/tests/src/Functional/TaxonomyManagerPagesTest.php
++++ b/tests/src/Functional/TaxonomyManagerPagesTest.php
+@@ -2,6 +2,8 @@
+ 
+ namespace Drupal\taxonomy_manager\Tests;
+ 
++use PHPUnit\Framework\Attributes\Group;
++use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+ use Drupal\Tests\BrowserTestBase;
+ use Drupal\Tests\taxonomy\Traits\TaxonomyTestTrait;
+ 
+@@ -10,6 +12,8 @@ use Drupal\Tests\taxonomy\Traits\TaxonomyTestTrait;
+  *
+  * @group taxonomy_manager
+  */
++#[Group('taxonomy_manager')]
++#[RunTestsInSeparateProcesses]
+ class TaxonomyManagerPagesTest extends BrowserTestBase {
+   use TaxonomyTestTrait;
+ 
