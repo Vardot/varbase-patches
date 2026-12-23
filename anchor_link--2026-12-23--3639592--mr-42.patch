@@ -1,0 +1,12 @@
+diff --git a/anchor_link.libraries.yml b/anchor_link.libraries.yml
+index faf1267be2df8e8cd316106eca10d6cabeae1a8b..31c0a6919e5396e7a3505e66dee6883d0804837a 100644
+--- a/anchor_link.libraries.yml
++++ b/anchor_link.libraries.yml
+@@ -3,6 +3,7 @@ cke5_anchor_link:
+     /libraries/ckeditor5-anchor-drupal/build/anchor-drupal.js: { }
+   dependencies:
+     - core/ckeditor5
++    - ckeditor5/internal.drupal.ckeditor5
+ admin.cke5_anchor_link:
+   css:
+     theme:
