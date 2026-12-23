@@ -33,6 +33,7 @@
         "drupal/ai_provider_anthropic": "~1",
         "drupal/ai_search": "~1.3.0",
         "drupal/altcha": "~1.2",
+        "drupal/anchor_link": "~3",
         "drupal/automatic_updates": "^4.1",
         "drupal/better_exposed_filters": "~8.0",
         "drupal/block_class": "~4",
