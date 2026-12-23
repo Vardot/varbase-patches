@@ -1,0 +1,15 @@
+diff --git a/src/Controller/ModerationSidebarController.php b/src/Controller/ModerationSidebarController.php
+index 36aec84a96635cfe8683e58bf59dfd13e361ae98..a5c50565cbc86145cb4e109778eefae1a539c260 100644
+--- a/src/Controller/ModerationSidebarController.php
++++ b/src/Controller/ModerationSidebarController.php
+@@ -650,7 +650,9 @@ class ModerationSidebarController extends ControllerBase {
+       'entity_type' => $entity->getEntityTypeId(),
+     ];
+ 
+-    if ($this->request->get('latest')) {
++    // Symfony 8 (Drupal 12) removed Request::get().
++    $latest = $this->request->attributes->get('latest') ?? $this->request->query->get('latest') ?? $this->request->request->get('latest');
++    if ($latest) {
+       $back_url = Url::fromRoute('moderation_sidebar.sidebar_latest', $params);
+     }
+     else {
