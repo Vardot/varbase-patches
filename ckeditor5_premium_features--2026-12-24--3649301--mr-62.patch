@@ -1,0 +1,17 @@
+diff --git a/js/ckeditor5_premium_features.js b/js/ckeditor5_premium_features.js
+index 7776474f17846d0774a0b3b5c6b5796f0f1e710f..719fa49ab856062e1f7a28c39c6a1340d6431452 100644
+--- a/js/ckeditor5_premium_features.js
++++ b/js/ckeditor5_premium_features.js
+@@ -14,6 +14,12 @@
+ 
+ ((Drupal) => {
+ 
++  // The premium features bundle from the CDN sets the distribution channel to
++  // "cloud" when it loads. Set the Drupal channel right away: an editor that
++  // is not created through Drupal.editors.ckeditor5.attach(), such as the one
++  // of Drupal Canvas, would reject the GPL license key otherwise.
++  window[Symbol.for('cke distribution')] = 'drupal';
++
+   Drupal.editors.ckeditor5.coreAttach = Drupal.editors.ckeditor5.attach;
+   Drupal.editors.ckeditor5.coreDetach = Drupal.editors.ckeditor5.detach;
+ 
