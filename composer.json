@@ -231,9 +231,6 @@
                 "Issue #3585903: Automated Drupal 12 compatibility fixes for ai_content_review 1.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_content_review--2026-12-23--3585903--mr-85.patch",
                 "Issue #3585928: Fix CI on Drupal core 11.5 and require core 11.4": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/ai_content_review--2026-12-23--3585928--commit-0d5ab86a-htmx.patch"
             },
-            "drupal/anchor_link": {
-                "Issue #3639592: CKEditor 5 does not start on Drupal 12: the plugin loads before the DLL shim": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/anchor_link--2026-12-23--3639592--mr-42.patch"
-            },
             "drupal/config_ignore": {
                 "Issue #3596533: Automated Drupal 12 compatibility fixes for config_ignore 3.x-dev": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/config_ignore--2026-12-23--3596533--mr-62.patch"
             },
