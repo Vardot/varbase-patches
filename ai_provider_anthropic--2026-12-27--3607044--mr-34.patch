@@ -1,0 +1,36 @@
+diff --git a/src/Plugin/AiProvider/AnthropicProvider.php b/src/Plugin/AiProvider/AnthropicProvider.php
+index 7e12b4e..8a33f35 100644
+--- a/src/Plugin/AiProvider/AnthropicProvider.php
++++ b/src/Plugin/AiProvider/AnthropicProvider.php
+@@ -868,6 +868,11 @@ class AnthropicProvider extends OpenAiBasedProviderClientBase {
+    * ToolUseBlockParam, ToolResultBlockParam). The SDK validates wire
+    * format at construction time rather than at send.
+    *
++   * A trailing user turn is appended when the conversation ends on an
++   * assistant turn, because the 4.6+ model family rejects such a request
++   * while older models read it as prefill, and doing it here keeps the
++   * create and count paths assembling the same message list.
++   *
+    * @return list<\Anthropic\Messages\MessageParam>
+    *   Typed message params; SDK validates wire format at construction.
+    */
+@@ -940,6 +945,19 @@ class AnthropicProvider extends OpenAiBasedProviderClientBase {
+         role: $message->getRole(),
+       );
+     }
++
++    // Both callers (create and count paths) run extractSystemPrompt() first,
++    // so only a trailing assistant turn can occur here. The 4.6+ model
++    // family rejects a request whose final turn is not role=user; older
++    // (<=4.5) models accept a trailing assistant turn as prefill, which this
++    // append suppresses. Unconditional append keeps create and count
++    // assembling identical lists.
++    if (!empty($messages) && end($messages)->role !== 'user') {
++      $messages[] = MessageParam::with(
++        content: [TextBlockParam::with(text: 'Continue.')],
++        role: 'user',
++      );
++    }
+     return $messages;
+   }
+ 
