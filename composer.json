@@ -117,7 +117,6 @@
                 "Issue #3544584: Change default Change method to Replace the current value when configuring Modify field values action": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_edit--2025-09-03--3544584--mr-44.patch"
             },
             "drupal/views_bulk_operations": {
-                "Issue #3624972: Convert unsupported service lazy loading": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-20--3624972--mr-187.patch",
                 "Issue #3645191: Drupal 12 compatibility fixes": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-20--3645191--mr-188.patch",
                 "Issue #3645191: Drupal 12 compatibility fixes (Choice constraint named options of the config schema)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/views_bulk_operations--2026-12-23--3645191--mr-188-choice-constraint.patch"
             },
