@@ -30,7 +30,7 @@
         "drupal/ai_agents": "~1.4.0",
         "drupal/ai_content_review": "~1.0",
         "drupal/ai_context": "~1.0",
-        "drupal/ai_provider_anthropic": "~1",
+        "drupal/ai_provider_anthropic": "1.3.x-dev",
         "drupal/ai_search": "~1.3.0",
         "drupal/altcha": "~1.2",
         "drupal/anchor_link": "~3",
