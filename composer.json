@@ -28,7 +28,8 @@
         "cweagans/composer-patches": "^1.7 || ^2.0"
     },
     "conflict": {
-        "drupal/canvas_override": "<1.0.6"
+        "drupal/canvas_override": "<1.0.6",
+        "drupal/imagemagick": ">=5"
     },
     "autoload": {
         "psr-4": {
