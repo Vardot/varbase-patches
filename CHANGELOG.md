@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [11.0.74] - 2026-12-27
+
 - Add a conflict with ImageMagick 5 and later: the ImageMagick patch on #3543548 is written for ImageMagick 4 and does not apply to version 5, which Varbase Performance Base is going to allow, so Composer now keeps Varbase 11.0.x on ImageMagick 4 ([#1383](https://github.com/Vardot/varbase-patches/issues/1383))
 
 ## [11.0.73] - 2026-12-22
