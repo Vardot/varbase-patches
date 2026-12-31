@@ -1,0 +1,14 @@
+diff --git a/src/Responses/Moderations/CreateResponse.php b/src/Responses/Moderations/CreateResponse.php
+--- a/src/Responses/Moderations/CreateResponse.php
++++ b/src/Responses/Moderations/CreateResponse.php
+@@ -42,2 +42,10 @@
+     public static function from(array $attributes, MetaInformation $meta): self
++    {
++        return self::fromAttributes(['results' => $attributes['results'] ?? []] + $attributes, $meta);
++    }
++
++    /**
++     * @param  array<string, mixed>  $attributes
++     */
++    private static function fromAttributes(array $attributes, MetaInformation $meta): self
+     {
