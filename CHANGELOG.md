@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [11.0.75] - 2027-01-01
+
 - Change a patch for the openai-php/client library on fix: PHP 8.4 compatibility - TypeError when API returns null for results array -- after 1.0.0 was released: 1.0.0 rewrote the line that `openai-php--client--2025-12-30--pr-725.patch` changes, which stopped `composer install`. `openai-php--client--2027-01-01--pr-725.patch` applies to 0.13.0 up to 1.0.0; the test project requires `openai-php/client` `~0.20 || ~1.0` ([openai-php/client#725](https://github.com/openai-php/client/pull/725), [#1402](https://github.com/Vardot/varbase-patches/issues/1402))
 
 ## [11.0.74] - 2026-12-27
