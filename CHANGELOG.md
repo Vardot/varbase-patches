@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Change a patch for the openai-php/client library on fix: PHP 8.4 compatibility - TypeError when API returns null for results array -- after 1.0.0 was released: 1.0.0 rewrote the line that `openai-php--client--2025-12-30--pr-725.patch` changes, which stopped `composer install`. `openai-php--client--2027-01-01--pr-725.patch` applies to 0.13.0 up to 1.0.0; the test project requires `openai-php/client` `~0.20 || ~1.0` ([openai-php/client#725](https://github.com/openai-php/client/pull/725), [#1402](https://github.com/Vardot/varbase-patches/issues/1402))
+
 ## [10.1.111] - 2026-12-22
 
 - Remove a patch for the Gin Admin theme on fix: #3583491 Using null as an array offset is deprecated error on admin/content and admin/people -- after Gin 5.0.17 was released: Gin 5.0.17 checks `row.node_field_data_langcode is not null` in `views-view-field--status.html.twig` ([#3591598](https://www.drupal.org/i/3591598)); the patch no longer applies and stopped `composer install`. A site locked to Gin 5.0.16 or earlier gets the issue back until it updates `drupal/gin` to 5.0.17 ([#3583491](https://www.drupal.org/i/3583491), [#958](https://github.com/Vardot/varbase-patches/issues/958))
