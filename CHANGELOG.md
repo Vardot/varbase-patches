@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- Change a patch for the ImageMagick module on Issue #3543548: Use atomic file system actions -- move Varbase 11.0.x to ImageMagick 5: ImageMagick 4 and Sophron 2 are no longer supported, so a new site shows an error in its status report. The entry points at `imagemagick--2026-12-23--3543548--mr-54-reroll-5.0.2.patch`, and the conflict changes from `>=5` to `<5`, so a site gets ImageMagick 5 and its patch together. Run `drush updatedb` after the update ([#3543548](https://www.drupal.org/i/3543548), [#1386](https://github.com/Vardot/varbase-patches/issues/1386))
+
 ## [11.0.75] - 2027-01-01
 
 - Change a patch for the openai-php/client library on fix: PHP 8.4 compatibility - TypeError when API returns null for results array -- after 1.0.0 was released: 1.0.0 rewrote the line that `openai-php--client--2025-12-30--pr-725.patch` changes, which stopped `composer install`. `openai-php--client--2027-01-01--pr-725.patch` applies to 0.13.0 up to 1.0.0; the test project requires `openai-php/client` `~0.20 || ~1.0` ([openai-php/client#725](https://github.com/openai-php/client/pull/725), [#1402](https://github.com/Vardot/varbase-patches/issues/1402))
