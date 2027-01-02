@@ -199,6 +199,9 @@
             "drupal/metatag": {
                 "Drupal 12: pass the Choice constraint options of the config schema as named options (upstream issue to be filed)": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/metatag--2026-12-23--choice-constraint-named-options.patch"
             },
+            "drupal/schema_metatag": {
+                "Issue #3602680: Automated Drupal 12 compatibility fixes for schema_metatag 3.0.x-dev -- allow Drupal 12 in the info files": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/schema_metatag--2027-01-02--3602680--mr-146-info-files.patch"
+            },
             "drupal/eca_webform": {
                 "Issue #3541639: execute() of the actions is not compatible with ExecutableInterface on Drupal 12": "https://raw.githubusercontent.com/vardot/varbase-patches/refs/heads/patches/eca_webform--2026-12-23--3541639--execute-signature.patch"
             },
