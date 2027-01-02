@@ -6,6 +6,8 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+## [11.0.76] - 2027-01-02
+
 - Change a patch for the ImageMagick module on Issue #3543548: Use atomic file system actions -- move Varbase 11.0.x to ImageMagick 5: ImageMagick 4 and Sophron 2 are no longer supported, so a new site shows an error in its status report. The entry points at `imagemagick--2026-12-23--3543548--mr-54-reroll-5.0.2.patch`, and the conflict changes from `>=5` to `<5`, so a site gets ImageMagick 5 and its patch together. Run `drush updatedb` after the update ([#3543548](https://www.drupal.org/i/3543548), [#1386](https://github.com/Vardot/varbase-patches/issues/1386))
 
 ## [11.0.75] - 2027-01-01
